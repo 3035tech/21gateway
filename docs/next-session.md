@@ -1,5 +1,7 @@
 # Ponto de retomada — 15/10/2026
 
+Atualização em 14/12/2026: `govulncheck@v1.9.0` apontou GO-2026-7052/7051/7049/7039/7038/7037 no Go 1.27.4; `go.mod` e Dockerfile agora requerem 1.27.5. Revalidação passou: Go race/vet/build e `govulncheck` sem vulnerabilidades alcançáveis; `npm ci`, audit (zero), lint, build e 52 testes do frontend passaram. Uma vulnerabilidade de módulo não alcançável permanece reportada pelo govulncheck. Commit e publicação da correção aguardam push; não houve deployment nesta validação. Release Go 1.27.5 oficial em 08/12/2026.
+
 Atualização em 14/12/2026: para evidência de integração Zoug, foi implementada a flag opt-in `WHITELABEL_LOG_HTTP_EXCHANGES` em API/worker. Registra requisição/resposta e endpoint de `/api/send`, `/api/send/batch` e verificação de token; `X-API-TOKEN` é excluído/redigido. Está desligada por padrão e ainda não foi aplicada em deployment. Habilite temporariamente em ambos os processos e restrinja/exporte logs conforme [operations.md](operations.md); desligue após a coleta. Nenhum SMS real foi enviado.
 
 Atualização em 19/11/2026: Go foi atualizado para 1.27.4 em `backend/go.mod` e `backend/Dockerfile` para corrigir GO-2026-6859 (`net/http`, corrigida em 1.27.4). Validar `govulncheck` no CI e publicar binários recompilados antes de considerar a correção ativa em qualquer ambiente.

@@ -1,6 +1,6 @@
 module github.com/21mobile/sms-gateway
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/alexedwards/argon2id v1.0.0
