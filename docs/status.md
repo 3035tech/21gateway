@@ -1,5 +1,7 @@
 # Estado da implementação
 
+Em 14/12/2026, foi adicionada evidência temporária para chamadas HTTP de saída da Zoug. Com `WHITELABEL_LOG_HTTP_EXCHANGES=true`, API e worker registram endpoint, método, JSON enviado, status/corpo recebido, duração e erro de transporte em `Zoug HTTP exchange`; cobre `/api/send`, `/api/send/batch` e verificação de token. Corpos respeitam os limites de leitura e indicam truncamento. O token `X-API-TOKEN` não é registrado e ocorrências dele em corpos são redigidas. A opção fica desligada por padrão; os logs contêm texto e destinatários SMS, portanto restringir acesso e desligar após coletar evidência. Código e testes locais atualizados; nenhuma configuração remota foi alterada, deployment feito ou chamada real executada nesta etapa. Procedimento em [operations.md](operations.md).
+
 Em 19/11/2026, o toolchain Go foi atualizado de 1.27.3 para 1.27.4 em `backend/go.mod` e `backend/Dockerfile` para corrigir GO-2026-6859 na biblioteca padrão `net/http`. Reexecutar `govulncheck` no CI e validar a imagem recompilada antes de publicar.
 
 Atualização em 19/11/2026: migração 032 adiciona `pg_trgm` e índices GIN parciais para busca por trecho de nome/referência de empresas. Rollback: remover os dois índices; manter a extensão, que pode ser compartilhada. Aplicar a migração antes do uso dos novos binários; medir a latência com volume representativo, pois termos curtos podem não aproveitar os índices.

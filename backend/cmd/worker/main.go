@@ -37,6 +37,7 @@ func run() error {
 	}
 	provider.SetLogUnexpectedResponseBody(cfg.LogUnexpectedProviderResponse)
 	provider.SetLogRejectedRequestPayload(cfg.LogRejectedProviderPayload)
+	provider.SetLogHTTPExchanges(cfg.LogProviderHTTPExchanges)
 	defer provider.Close()
 	tokens, err := cfg.TokenVault()
 	if err != nil {

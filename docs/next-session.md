@@ -1,5 +1,7 @@
 # Ponto de retomada — 15/10/2026
 
+Atualização em 14/12/2026: para evidência de integração Zoug, foi implementada a flag opt-in `WHITELABEL_LOG_HTTP_EXCHANGES` em API/worker. Registra requisição/resposta e endpoint de `/api/send`, `/api/send/batch` e verificação de token; `X-API-TOKEN` é excluído/redigido. Está desligada por padrão e ainda não foi aplicada em deployment. Habilite temporariamente em ambos os processos e restrinja/exporte logs conforme [operations.md](operations.md); desligue após a coleta. Nenhum SMS real foi enviado.
+
 Atualização em 19/11/2026: Go foi atualizado para 1.27.4 em `backend/go.mod` e `backend/Dockerfile` para corrigir GO-2026-6859 (`net/http`, corrigida em 1.27.4). Validar `govulncheck` no CI e publicar binários recompilados antes de considerar a correção ativa em qualquer ambiente.
 
 Atualização em 19/11/2026: migração 032 cria índices trigram para a busca parcial de empresas. Aplicar a migração antes dos binários novos. Após aplicar, medir busca com dados representativos. Para rollback, remover `companies_name_trgm_idx` e `companies_reference_trgm_idx`; não remover `pg_trgm` sem confirmar que nenhuma outra aplicação/índice a utiliza.

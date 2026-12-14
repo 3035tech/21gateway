@@ -1,13 +1,50 @@
 package whitelabel
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	apperrors "github.com/21mobile/sms-gateway/internal/errors"
 	"github.com/jarcoal/httpmock"
+	"log/slog"
 	"net/http"
+	"strings"
 	"testing"
 )
+
+func TestBatchHTTPExchangeDiagnosticLogsPayloadsAndEndpointWithoutToken(t *testing.T) {
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	const responseBody = `{"total_items":1,"success":[{"position":0,"message_id":"550e8400-e29b-41d4-a716-446655440001","index":"1"}],"errors":[]}`
+	transport := httpmock.NewMockTransport()
+	transport.RegisterResponder(http.MethodPost, "https://provider.example/api/send/batch", httpmock.NewStringResponder(http.StatusMultiStatus, responseBody))
+	client, err := NewWithTransport("https://provider.example", "private-token", transport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.SetLogHTTPExchanges(true)
+	input := BatchRequest{Type: MessageTypeSMS, Encoding: EncodingGSM7, Messages: []BatchMessage{{Message: "private-message", Destination: "5511999999999", Index: "1"}}}
+	if _, err := client.ForToken("private-token").SendBatch(context.Background(), input); err != nil {
+		t.Fatal(err)
+	}
+	var event map[string]any
+	if err := json.Unmarshal([]byte(strings.TrimSpace(logs.String())), &event); err != nil {
+		t.Fatal(err)
+	}
+	wantRequest, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if event["msg"] != "Zoug HTTP exchange" || event["endpoint"] != "https://provider.example/api/send/batch" || event["http_status"] != float64(http.StatusMultiStatus) || event["request_payload"] != string(wantRequest) || event["response_payload"] != responseBody {
+		t.Fatalf("batch exchange log missing details: %s", logs.String())
+	}
+	if strings.Contains(logs.String(), "private-token") {
+		t.Fatalf("provider token leaked: %s", logs.String())
+	}
+}
 
 func TestBatchResultsUsePositionAndPreserveUnknowns(t *testing.T) {
 	transport := httpmock.NewMockTransport()

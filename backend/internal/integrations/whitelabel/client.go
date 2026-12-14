@@ -72,6 +72,7 @@ type Client struct {
 	http                      *http.Client
 	logUnexpectedResponseBody bool
 	logRejectedRequestPayload bool
+	logHTTPExchanges          bool
 }
 
 func New(baseURL, token string) (*Client, error) {
@@ -106,6 +107,33 @@ func (c *Client) SetLogRejectedRequestPayload(enabled bool) {
 	c.logRejectedRequestPayload = enabled
 }
 
+// SetLogHTTPExchanges enables temporary request/response body logging for
+// outbound provider calls. Authentication headers are never included.
+func (c *Client) SetLogHTTPExchanges(enabled bool) {
+	c.logHTTPExchanges = enabled
+}
+
+func (c *Client) logExchange(method, endpoint string, requestBody []byte, status int, responseBody []byte, duration time.Duration, requestErr error, extraSecrets ...string) {
+	if !c.logHTTPExchanges {
+		return
+	}
+	requestText := string(requestBody)
+	responseText := string(responseBody)
+	secrets := append([]string{c.token}, extraSecrets...)
+	for _, secret := range secrets {
+		if secret == "" {
+			continue
+		}
+		requestText = strings.ReplaceAll(requestText, secret, "[REDACTED]")
+		responseText = strings.ReplaceAll(responseText, secret, "[REDACTED]")
+	}
+	attributes := []any{"method", method, "endpoint", endpoint, "request_payload", requestText, "http_status", status, "response_payload", responseText, "duration_ms", duration.Milliseconds()}
+	if requestErr != nil {
+		attributes = append(attributes, "transport_error", requestErr.Error())
+	}
+	slog.Info("Zoug HTTP exchange", attributes...)
+}
+
 // CheckToken sends one deliberately invalid request with no deliverable
 // destination. Zoug has returned 401 for invalid tokens and 422 for these
 // invalid payloads with accepted tokens. Other responses are inconclusive.
@@ -119,12 +147,18 @@ func (c *Client) CheckToken(ctx context.Context, token string) TokenCheckStatus 
 	}
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set(tokenHeader, token)
+	started := time.Now()
 	response, err := c.http.Do(request)
 	if err != nil {
+		c.logExchange(http.MethodPost, c.endpoint, []byte(tokenCheckBody), 0, nil, time.Since(started), err, token)
 		return TokenCheckUnconfirmed
 	}
 	defer response.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, maxResponseBytes))
+	data, readErr := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1))
+	if len(data) > maxResponseBytes {
+		data = append(data[:maxResponseBytes], []byte("[truncated]")...)
+	}
+	c.logExchange(http.MethodPost, c.endpoint, []byte(tokenCheckBody), response.StatusCode, data, time.Since(started), readErr, token)
 	switch response.StatusCode {
 	case http.StatusUnauthorized:
 		return TokenCheckInvalid
@@ -156,13 +190,20 @@ func (c *Client) Send(ctx context.Context, input SendRequest) (SendResponse, err
 	}
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set(tokenHeader, c.token)
+	started := time.Now()
 	response, err := c.http.Do(request)
 	if err != nil {
+		c.logExchange(http.MethodPost, c.endpoint, body, 0, nil, time.Since(started), err)
 		slog.Warn("Zoug SMS response unavailable", "reason", "transport", "provider_index", input.Index, "error", err)
 		return result, apperrors.Wrap(apperrors.CodeUnknownOutcome, err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
+		data, readErr := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1))
+		if len(data) > maxResponseBytes {
+			data = append(data[:maxResponseBytes], []byte("[truncated]")...)
+		}
+		c.logExchange(http.MethodPost, c.endpoint, body, response.StatusCode, data, time.Since(started), readErr)
 		code := codeForResponse(response.StatusCode)
 		attributes := []any{"provider_index", input.Index, "http_status", response.StatusCode, "code", code}
 		if response.StatusCode == http.StatusUnprocessableEntity && c.logRejectedRequestPayload {
@@ -172,6 +213,10 @@ func (c *Client) Send(ctx context.Context, input SendRequest) (SendResponse, err
 		return result, apperrors.Wrap(code, nil)
 	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1))
+	if len(data) > maxResponseBytes {
+		data = append(data[:maxResponseBytes], []byte("[truncated]")...)
+	}
+	c.logExchange(http.MethodPost, c.endpoint, body, response.StatusCode, data, time.Since(started), err)
 	if err != nil || len(data) > maxResponseBytes {
 		slog.Warn("Zoug SMS response unavailable", "reason", "response_body_unreadable_or_too_large", "provider_index", input.Index, "error", err)
 		return result, apperrors.Wrap(apperrors.CodeUnknownOutcome, err)
@@ -215,5 +260,5 @@ func codeForResponse(status int) apperrors.Code {
 
 // ForToken shares transport and connections without mutating another account.
 func (c *Client) ForToken(token string) *Client {
-	return &Client{endpoint: c.endpoint, token: token, http: c.http, logUnexpectedResponseBody: c.logUnexpectedResponseBody, logRejectedRequestPayload: c.logRejectedRequestPayload}
+	return &Client{endpoint: c.endpoint, token: token, http: c.http, logUnexpectedResponseBody: c.logUnexpectedResponseBody, logRejectedRequestPayload: c.logRejectedRequestPayload, logHTTPExchanges: c.logHTTPExchanges}
 }

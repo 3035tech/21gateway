@@ -224,6 +224,40 @@ func TestRejectedRequestPayloadDiagnosticIsOptInAndOnlyLogs422(t *testing.T) {
 	}
 }
 
+func TestHTTPExchangeDiagnosticLogsFullSendExchangeWithoutToken(t *testing.T) {
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	const responseBody = `{"message_id":"550e8400-e29b-41d4-a716-446655440000","status":"sent","echo":"private-token"}`
+	transport := httpmock.NewMockTransport()
+	transport.RegisterResponder(http.MethodPost, testBaseURL+"/api/send", httpmock.NewStringResponder(http.StatusOK, responseBody))
+	client, err := NewWithTransport(testBaseURL, "private-token", transport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.SetLogHTTPExchanges(true)
+	input := SendRequest{Type: MessageTypeSMS, Message: "private-message", Encoding: EncodingGSM7, Destination: "5511999999999", Index: "42"}
+	if _, err := client.Send(context.Background(), input); err != nil {
+		t.Fatal(err)
+	}
+	var event map[string]any
+	if err := json.Unmarshal([]byte(strings.TrimSpace(logs.String())), &event); err != nil {
+		t.Fatal(err)
+	}
+	wantRequest, err := json.Marshal(SendRequest{Type: MessageTypeSMS, Message: input.Message, Encoding: EncodingGSM7, Destination: input.Destination, Index: input.Index, CallbackLevel: CallbackAll})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if event["msg"] != "Zoug HTTP exchange" || event["endpoint"] != testBaseURL+"/api/send" || event["method"] != http.MethodPost || event["http_status"] != float64(http.StatusOK) || event["request_payload"] != string(wantRequest) || event["response_payload"] != strings.ReplaceAll(responseBody, "private-token", "[REDACTED]") {
+		t.Fatalf("exchange log missing details: %s", logs.String())
+	}
+	if strings.Contains(logs.String(), "private-token") {
+		t.Fatalf("provider token leaked: %s", logs.String())
+	}
+}
+
 func TestUnexpectedAcknowledgementKeepsValidProviderIDForReconciliation(t *testing.T) {
 	transport := httpmock.NewMockTransport()
 	const id = "550e8400-e29b-41d4-a716-446655440000"

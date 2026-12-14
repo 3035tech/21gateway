@@ -47,6 +47,7 @@ func run() error {
 	}
 	provider.SetLogUnexpectedResponseBody(cfg.LogUnexpectedProviderResponse)
 	provider.SetLogRejectedRequestPayload(cfg.LogRejectedProviderPayload)
+	provider.SetLogHTTPExchanges(cfg.LogProviderHTTPExchanges)
 	defer provider.Close()
 	auth, err := services.NewAuthServiceWithProtection(repositories.NewCredentials(db), repositories.NewAuthenticationAttempts(db), cfg.APIAuthenticationIPLimit)
 	if err != nil {

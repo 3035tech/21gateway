@@ -6,6 +6,24 @@
 
 `WHITELABEL_LOG_REJECTED_REQUEST_PAYLOAD` também fica desligado por padrão. Ative temporariamente em API/worker de HML para registrar o JSON exato enviado a `/api/send` somente quando a Zoug responde HTTP 422. O campo `request_payload` contém número de destino e texto SMS; o token de autenticação não faz parte do JSON e nunca é registrado por esta opção. Restrinja acesso aos logs, obtenha a amostra necessária e desligue a opção imediatamente. Não habilite em produção como configuração permanente.
 
+### Evidência completa de chamadas Zoug
+
+`WHITELABEL_LOG_HTTP_EXCHANGES` registra cada chamada HTTP do cliente Zoug, incluindo método, URL completa, JSON enviado, status HTTP, corpo recebido, duração e erro de transporte quando houver. Cobre `/api/send`, `/api/send/batch` e a verificação de token em `/api/send`; chamadas de diagnóstico operacional já têm registros próprios por caso. Corpos são limitados aos limites de leitura existentes (64 KiB no envio individual e 256 KiB no lote), com indicação de truncamento quando excedidos. A linha de log é `Zoug HTTP exchange` em JSON/stdout.
+
+O JSON contém telefone e texto SMS; respostas podem conter informações fornecidas pelo fornecedor. O cabeçalho `X-API-TOKEN` e demais cabeçalhos não são registrados. Habilite temporariamente **nos processos API e worker** para capturar tanto envios síncronos quanto agendados/filas; restrinja a coleta e o acesso aos logs aos responsáveis pelo incidente e compartilhe com a Zoug somente o recorte necessário. Desabilite assim que obtiver as evidências e siga a retenção/expurgo do sistema de logs. Não habilite como configuração permanente. O diagnóstico não altera status, retry ou reenvio.
+
+```env
+WHITELABEL_LOG_HTTP_EXCHANGES=true
+```
+
+Após aplicar a configuração e reiniciar os dois processos, consultar os eventos sem imprimir o restante dos logs:
+
+```sh
+docker compose logs --since 1h backend worker | rg 'Zoug HTTP exchange'
+```
+
+Em deployments, filtre pela mesma mensagem no coletor central e exporte apenas os eventos do período do incidente. Não envie SMS de teste nem repita chamadas para gerar evidência; use chamadas que já fariam parte do fluxo autorizado.
+
 ## Conteúdo de SMS no painel
 
 Aplicar migração 019 antes do backend novo e configurar `SMS_HISTORY_CONTENT_KEY` (32 bytes em base64) ou `SMS_HISTORY_ACTIVE_KEY_ID` com `SMS_HISTORY_ENCRYPTION_KEYS`. A chave é independente das de MO, MFA e agendamento. Guardar versões antigas durante o período de retenção de 90 dias. O backend falha ao iniciar sem chave válida. Não registrar texto ou ciphertext em logs. A listagem lê apenas metadados; `GET /admin/messages/{id}/content` devolve o texto normalizado somente a usuários autorizados à empresa e apenas dentro da retenção. Envios anteriores à migração retornam indisponível. O expurgo usa lotes de 500, até dez por ciclo de cinco minutos; a verificação de prazo na API impede leitura mesmo se o worker atrasar. Backup de banco pode reter ciphertext por mais tempo; definir retenção do backup separadamente.

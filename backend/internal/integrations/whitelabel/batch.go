@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	apperrors "github.com/21mobile/sms-gateway/internal/errors"
-	"github.com/google/uuid"
 	"io"
 	"net/http"
+	"time"
+
+	apperrors "github.com/21mobile/sms-gateway/internal/errors"
+	"github.com/google/uuid"
 )
 
 const MaximumBatchMessages = 200
@@ -60,15 +62,22 @@ func (c *Client) SendBatch(ctx context.Context, input BatchRequest) ([]BatchResu
 	}
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set(tokenHeader, c.token)
+	endpoint := c.endpoint + "/batch"
+	started := time.Now()
 	response, err := c.http.Do(request)
 	if err != nil {
+		c.logExchange(http.MethodPost, endpoint, body, 0, nil, time.Since(started), err)
 		return nil, apperrors.Wrap(apperrors.CodeUnknownOutcome, err)
 	}
 	defer response.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(response.Body, batchResponseBytes+1))
+	if len(data) > batchResponseBytes {
+		data = append(data[:batchResponseBytes], []byte("[truncated]")...)
+	}
+	c.logExchange(http.MethodPost, endpoint, body, response.StatusCode, data, time.Since(started), err)
 	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusMultiStatus && response.StatusCode != http.StatusBadRequest {
 		return nil, apperrors.Wrap(codeForResponse(response.StatusCode), nil)
 	}
-	data, err := io.ReadAll(io.LimitReader(response.Body, batchResponseBytes+1))
 	if err != nil || len(data) > batchResponseBytes {
 		return nil, apperrors.Wrap(apperrors.CodeUnknownOutcome, nil)
 	}
