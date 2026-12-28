@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/21mobile/sms-gateway/internal/config"
 	"github.com/21mobile/sms-gateway/internal/database"
 	"github.com/21mobile/sms-gateway/internal/dtos"
 	apperrors "github.com/21mobile/sms-gateway/internal/errors"
@@ -148,7 +149,7 @@ func TestPostgresBackofficeAndOutbox(t *testing.T) {
 	if err != nil || cleared.CompanyProviderTokenEncrypted != "" || cleared.CompanyProviderTokenLegacyFallback || dtos.CredentialDTO(cleared).ProviderTokenConfigured {
 		t.Fatal("removing company token did not block fallback", err)
 	}
-	limiter := repositories.NewSendLimits(isolated)
+	limiter := repositories.NewSendLimits(isolated, repositories.DefaultMaxProviderMessagesPerSecond)
 	if ok, err := limiter.Allow(ctx, saved.ID, 200); err != nil || !ok {
 		t.Fatal("shared limiter reservation", err)
 	}
@@ -537,7 +538,7 @@ func postgresFixture(t *testing.T) (context.Context, *gorm.DB) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	t.Cleanup(cancel)
-	db, err := database.Open(ctx, dsn)
+	db, err := database.Open(ctx, dsn, config.DatabaseMaxOpenConnections, config.DatabaseMaxIdleConnections)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -559,7 +560,7 @@ func postgresFixture(t *testing.T) (context.Context, *gorm.DB) {
 	q := parsed.Query()
 	q.Set("search_path", schema)
 	parsed.RawQuery = q.Encode()
-	isolated, err := database.Open(ctx, parsed.String())
+	isolated, err := database.Open(ctx, parsed.String(), config.DatabaseMaxOpenConnections, config.DatabaseMaxIdleConnections)
 	if err != nil {
 		t.Fatal(err)
 	}

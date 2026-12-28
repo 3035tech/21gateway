@@ -93,7 +93,7 @@ func New(ctx context.Context, cfg config.Config, db *gorm.DB, provider *whitelab
 			w.Close()
 			return nil, err
 		}
-		w.scheduled = services.NewScheduledSMSWorker(repositories.NewScheduledSMS(db), accountProvider, repositories.NewDispatchSendLimits(db), scheduledVault)
+		w.scheduled = services.NewScheduledSMSWorker(repositories.NewScheduledSMS(db), accountProvider, repositories.NewDispatchSendLimits(db, cfg.SendMessagesPerSecond), scheduledVault)
 		if cfg.ZougCallbackEnabled {
 			w.scheduled.SetCallbackLevel(smsprovider.CallbackAll)
 		}

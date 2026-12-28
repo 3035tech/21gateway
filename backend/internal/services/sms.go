@@ -139,17 +139,9 @@ func (s *SMSService) Send(ctx context.Context, credentialID uint64, messages []d
 }
 
 func (s *SMSService) sendQueued(ctx context.Context, credentialID uint64, messages []dtos.LegacySMS) ([]dtos.LegacySendResult, error) {
-	allowed, err := s.allow(ctx, credentialID, 0)
-	if err != nil {
-		return nil, apperrors.Wrap(apperrors.CodeServiceUnavailable, err)
-	}
-	if !allowed {
-		results := make([]dtos.LegacySendResult, len(messages))
-		for i, input := range messages {
-			results[i] = failure(input, apperrors.CodeRateLimited)
-		}
-		return results, nil
-	}
+	// In async/SQS mode the API only persists and enqueues — it never calls the
+	// provider directly. Rate limiting belongs to the worker, which controls
+	// actual provider throughput. No shared-lock round-trip needed here.
 	return s.asyncQueue.EnqueueAll(ctx, credentialID, messages)
 }
 

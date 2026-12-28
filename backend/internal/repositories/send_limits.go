@@ -6,9 +6,11 @@ import (
 	"time"
 )
 
-const sendLimitLockID = 210016
 const sendLimitTimeout = 2 * time.Second
-const MaximumProviderMessagesPerSecond = 200
+
+// DefaultMaxProviderMessagesPerSecond is the out-of-the-box worker-side cap.
+// Override with SEND_MESSAGES_PER_SECOND for high-volume deployments.
+const DefaultMaxProviderMessagesPerSecond = 1000
 
 type sendBudgetScope string
 
@@ -20,17 +22,23 @@ const (
 
 type DispatchSendLimits struct{ limits *SendLimits }
 
-func NewDispatchSendLimits(db *gorm.DB) *DispatchSendLimits {
-	return &DispatchSendLimits{limits: NewSendLimits(db)}
+func NewDispatchSendLimits(db *gorm.DB, maxPerSecond int) *DispatchSendLimits {
+	return &DispatchSendLimits{limits: NewSendLimits(db, maxPerSecond)}
 }
 func (r *DispatchSendLimits) Allow(ctx context.Context, credentialID uint64, messages int) (bool, error) {
 	return r.limits.allow(ctx, credentialID, messages, true)
 }
 
 // Shared rolling one-second window. Counts messages, not only HTTP requests.
-type SendLimits struct{ db *gorm.DB }
+// Used only in sync (non-SQS) mode for the API path; the worker always uses it.
+type SendLimits struct {
+	db           *gorm.DB
+	maxPerSecond int
+}
 
-func NewSendLimits(db *gorm.DB) *SendLimits { return &SendLimits{db: db} }
+func NewSendLimits(db *gorm.DB, maxPerSecond int) *SendLimits {
+	return &SendLimits{db: db, maxPerSecond: maxPerSecond}
+}
 func (r *SendLimits) Allow(ctx context.Context, credentialID uint64, messages int) (bool, error) {
 	return r.allow(ctx, credentialID, messages, false)
 }
@@ -47,11 +55,14 @@ func (r *SendLimits) reserve(ctx context.Context, credentialID uint64, messages 
 	defer cancel()
 	allowed := false
 	granted := 0
-	if messages < 0 || messages > MaximumProviderMessagesPerSecond || (dispatchOnly && messages == 0) {
+	if messages < 0 || messages > r.maxPerSecond || (dispatchOnly && messages == 0) {
 		return 0, false, nil
 	}
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(?)", sendLimitLockID).Error; err != nil {
+		// Per-credential lock: different clients never contend with each other.
+		// The global message budget below is a soft cap; a small over-shoot between
+		// two concurrent credentials is acceptable and far cheaper than a global lock.
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(?)", credentialID).Error; err != nil {
 			return err
 		}
 		var now time.Time
@@ -72,11 +83,11 @@ func (r *SendLimits) reserve(ctx context.Context, credentialID uint64, messages 
 		if (!dispatchOnly && used.Requests > 0) || (messages > 0 && used.Dispatches > 0) {
 			return nil
 		}
-		if used.Messages+messages > MaximumProviderMessagesPerSecond {
+		if used.Messages+messages > r.maxPerSecond {
 			if !partial {
 				return nil
 			}
-			messages = MaximumProviderMessagesPerSecond - used.Messages
+			messages = r.maxPerSecond - used.Messages
 			if messages <= 0 {
 				return nil
 			}

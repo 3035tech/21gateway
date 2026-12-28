@@ -140,7 +140,7 @@ func TestPostgresSMSCallbackAcceptance(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx = WithCredential(ctx, credential)
-	results, err := NewSMSServiceWithLimiter(repositories.NewSMSAttempts(db), provider, repositories.NewSendLimits(db)).Send(ctx, credential.ID, []dtos.LegacySMS{acceptanceSMS()})
+	results, err := NewSMSServiceWithLimiter(repositories.NewSMSAttempts(db), provider, repositories.NewSendLimits(db, repositories.DefaultMaxProviderMessagesPerSecond)).Send(ctx, credential.ID, []dtos.LegacySMS{acceptanceSMS()})
 	if err != nil || len(results) != 1 || results[0].Status != dtos.LegacyStatusOK {
 		t.Fatal("SMS acceptance", results, err)
 	}

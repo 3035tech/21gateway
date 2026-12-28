@@ -31,7 +31,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	startup, cancel := context.WithTimeout(ctx, config.StartupTimeout)
-	db, err := database.Open(startup, cfg.DatabaseURL)
+	db, err := database.Open(startup, cfg.DatabaseURL, cfg.DBMaxOpenConns, cfg.DBMaxIdleConns)
 	cancel()
 	if err != nil {
 		return apperrors.Wrap(apperrors.CodeDatabaseUnavailable, err)
@@ -98,7 +98,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	sender := services.NewSMSServiceWithLimiter(repositories.NewSMSAttempts(db), accountProvider, repositories.NewSendLimits(db))
+	sender := services.NewSMSServiceWithLimiter(repositories.NewSMSAttempts(db), accountProvider, repositories.NewSendLimits(db, cfg.SendMessagesPerSecond))
 	if cfg.ZougCallbackEnabled {
 		sender.SetCallbackLevel(smsprovider.CallbackAll)
 	}

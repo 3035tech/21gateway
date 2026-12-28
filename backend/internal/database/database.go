@@ -10,7 +10,7 @@ import (
 	"github.com/21mobile/sms-gateway/internal/config"
 )
 
-func Open(ctx context.Context, dsn string) (*gorm.DB, error) {
+func Open(ctx context.Context, dsn string, maxOpen, maxIdle int) (*gorm.DB, error) {
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{DisableAutomaticPing: true, TranslateError: true, Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
 		return nil, err
@@ -19,8 +19,8 @@ func Open(ctx context.Context, dsn string) (*gorm.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	pool.SetMaxOpenConns(config.DatabaseMaxOpenConnections)
-	pool.SetMaxIdleConns(config.DatabaseMaxIdleConnections)
+	pool.SetMaxOpenConns(maxOpen)
+	pool.SetMaxIdleConns(maxIdle)
 	pool.SetConnMaxLifetime(config.DatabaseConnectionLifetime)
 	pool.SetConnMaxIdleTime(config.DatabaseConnectionIdleTime)
 	if err := pool.PingContext(ctx); err != nil {

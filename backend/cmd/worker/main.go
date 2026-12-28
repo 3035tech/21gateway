@@ -21,7 +21,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	startup, cancel := context.WithTimeout(ctx, config.StartupTimeout)
-	db, err := database.Open(startup, cfg.DatabaseURL)
+	db, err := database.Open(startup, cfg.DatabaseURL, cfg.DBMaxOpenConns, cfg.DBMaxIdleConns)
 	cancel()
 	if err != nil {
 		return err

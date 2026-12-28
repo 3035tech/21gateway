@@ -130,7 +130,7 @@ func TestPostgresCredentialTestSendUsesExistingLimitsAndAudit(t *testing.T) {
 		t.Fatal(err)
 	}
 	provider := &stubProvider{enabled: true, response: smsprovider.SendResponse{MessageID: "550e8400-e29b-41d4-a716-446655440000", Status: string(whitelabel.StatusSent)}}
-	service := NewMessageServiceWithTestSend(repositories.NewSMSAttempts(db), repositories.NewCredentials(db), repositories.NewAudits(db), NewSMSServiceWithLimiter(repositories.NewSMSAttempts(db), provider, repositories.NewSendLimits(db)), "11987654321", false)
+	service := NewMessageServiceWithTestSend(repositories.NewSMSAttempts(db), repositories.NewCredentials(db), repositories.NewAudits(db), NewSMSServiceWithLimiter(repositories.NewSMSAttempts(db), provider, repositories.NewSendLimits(db, repositories.DefaultMaxProviderMessagesPerSecond)), "11987654321", false)
 	if _, err := service.SendTest(ctx, user.ID, credential.ID, "11999999999", ""); !hasCode(err, apperrors.CodeTestDestinationNotAllowed) || len(provider.inputs) != 0 {
 		t.Fatal("unauthorized destination reached provider", err)
 	}
@@ -166,7 +166,7 @@ func TestPostgresCredentialTestSendAcceptsFreeDestinationAndMessageWhenEnabled(t
 		t.Fatal(err)
 	}
 	provider := &stubProvider{enabled: true, response: smsprovider.SendResponse{MessageID: "550e8400-e29b-41d4-a716-446655440000", Status: string(whitelabel.StatusSent)}}
-	service := NewMessageServiceWithTestSend(repositories.NewSMSAttempts(db), repositories.NewCredentials(db), repositories.NewAudits(db), NewSMSServiceWithLimiter(repositories.NewSMSAttempts(db), provider, repositories.NewSendLimits(db)), "", true)
+	service := NewMessageServiceWithTestSend(repositories.NewSMSAttempts(db), repositories.NewCredentials(db), repositories.NewAudits(db), NewSMSServiceWithLimiter(repositories.NewSMSAttempts(db), provider, repositories.NewSendLimits(db, repositories.DefaultMaxProviderMessagesPerSecond)), "", true)
 	for _, input := range []struct {
 		destination, message string
 		code                 apperrors.Code

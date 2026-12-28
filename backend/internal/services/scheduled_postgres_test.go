@@ -99,14 +99,14 @@ func TestPostgresScheduledQueueLeasesAndUnknownRecovery(t *testing.T) {
 		t.Fatal("completed content not purged")
 	}
 	// Admission and dispatch contend for the same account request budget.
-	limits := repositories.NewSendLimits(db)
+	limits := repositories.NewSendLimits(db, repositories.DefaultMaxProviderMessagesPerSecond)
 	if allowed, err := limits.Allow(ctx, credential.ID, 0); err != nil || !allowed {
 		t.Fatal("schedule request admission", err)
 	}
 	if allowed, err := limits.Allow(ctx, credential.ID, 1); err != nil || allowed {
 		t.Fatal("account budget bypass", err)
 	}
-	if allowed, err := repositories.NewDispatchSendLimits(db).Allow(ctx, credential.ID, 1); err != nil || !allowed {
+	if allowed, err := repositories.NewDispatchSendLimits(db, repositories.DefaultMaxProviderMessagesPerSecond).Allow(ctx, credential.ID, 1); err != nil || !allowed {
 		t.Fatal("queue admission starved dispatch", err)
 	}
 
