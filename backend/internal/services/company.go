@@ -49,7 +49,7 @@ func (s *CompanyService) Company(ctx context.Context, id uint64) (dtos.CompanyVi
 		err = s.attachProviderRoutes(ctx, companies)
 		value = companies[0]
 	}
-	return dtos.CompanyDTO(value), dbError(err)
+	return s.companyDTOWithMask(value), dbError(err)
 }
 func (s *CompanyService) CompanyByPublicRef(ctx context.Context, publicRef string) (dtos.CompanyView, error) {
 	value, err := s.repository.CompanyViewByPublicRef(ctx, publicRef)
@@ -58,7 +58,25 @@ func (s *CompanyService) CompanyByPublicRef(ctx context.Context, publicRef strin
 		err = s.attachProviderRoutes(ctx, companies)
 		value = companies[0]
 	}
-	return dtos.CompanyDTO(value), dbError(err)
+	return s.companyDTOWithMask(value), dbError(err)
+}
+
+func (s *CompanyService) companyDTOWithMask(value models.Company) dtos.CompanyView {
+	dto := dtos.CompanyDTO(value)
+	if value.ProviderTokenEncrypted != "" && s.vault != nil && s.vault.Enabled() {
+		if plain, err := s.vault.Decrypt(fmt.Sprintf("company:%d", value.ID), value.ProviderTokenEncrypted); err == nil {
+			dto.ProviderTokenMask = maskProviderToken(plain)
+		}
+	}
+	return dto
+}
+
+func maskProviderToken(token string) string {
+	runes := []rune(token)
+	if len(runes) <= 8 {
+		return strings.Repeat("*", len(runes))
+	}
+	return string(runes[:4]) + "..." + string(runes[len(runes)-4:])
 }
 
 func (s *CompanyService) attachProviderRoutes(ctx context.Context, companies []models.Company) error {

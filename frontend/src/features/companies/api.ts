@@ -25,6 +25,7 @@ export const plannedRouteSchema = z.object({
 export type PlannedRoute = z.infer<typeof plannedRouteSchema>
 export const companySchema = z.object({
   providerTokenConfigured: z.boolean(),
+  providerTokenMask: z.string().optional(),
   legacyProviderTokenFallback: z.boolean(),
   smsProvider: z.string().min(1).default(SMS_PROVIDER_ZOUG),
   providerRoutes: z.array(providerRouteSchema).default([]),

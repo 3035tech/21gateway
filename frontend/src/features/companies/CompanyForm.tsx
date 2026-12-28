@@ -305,6 +305,11 @@ export function CompanyForm({
               : company?.legacyProviderTokenFallback
                 ? t('companies.providerLegacy')
                 : t('companies.providerMissing')}
+            {company?.providerTokenMask ? (
+              <span className="ml-1 font-mono text-xs text-slate-400">
+                ({company.providerTokenMask})
+              </span>
+            ) : null}
           </p>
         </div>
         {!clearProviderToken ? (

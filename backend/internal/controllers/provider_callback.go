@@ -60,7 +60,7 @@ func (c *ProviderCallbackController) receive(w http.ResponseWriter, r *http.Requ
 		if !c.logFull || providerCode != models.ProviderZoug {
 			return
 		}
-		attrs := []any{"request_id", middleware.GetReqID(r.Context()), "method", r.Method, "route", providerCallbackRoute, "peer", r.RemoteAddr, "client_ip", security.ClientIP(r), "http_status", status, "reason", reason}
+		attrs := []any{"request_id", middleware.GetReqID(r.Context()), "method", r.Method, "route", providerCallbackRoute, "provider_code", string(providerCode), "peer", r.RemoteAddr, "client_ip", security.ClientIP(r), "http_status", status, "reason", reason}
 		if body != nil {
 			// A malformed callback can still contain an MO. Keep diagnostic
 			// logging free of raw payloads and headers.
@@ -69,8 +69,13 @@ func (c *ProviderCallbackController) receive(w http.ResponseWriter, r *http.Requ
 		slog.Info("provider callback exchange", attrs...)
 	}()
 	adapter := c.adapters[providerCode]
-	if adapter == nil || !adapter.AuthenticateToken(chi.URLParam(r, "token")) {
-		status, reason = http.StatusNotFound, "invalid_provider_or_token"
+	if adapter == nil {
+		status, reason = http.StatusNotFound, "unknown_provider"
+		http.Error(w, "Not Found", status)
+		return
+	}
+	if !adapter.AuthenticateToken(chi.URLParam(r, "token")) {
+		status, reason = http.StatusNotFound, "invalid_token"
 		http.Error(w, "Not Found", status)
 		return
 	}
@@ -99,8 +104,12 @@ func (c *ProviderCallbackController) receive(w http.ResponseWriter, r *http.Requ
 	}
 	event, err := adapter.Decode(body)
 	if err != nil || (event.Delivery == nil) == (event.MO == nil) {
-		status, reason = http.StatusUnprocessableEntity, "invalid_callback"
-		http.Error(w, "Invalid callback", status)
+		decodeErr := "ambiguous_event"
+		if err != nil {
+			decodeErr = err.Error()
+		}
+		status, reason = http.StatusUnprocessableEntity, "invalid_callback:"+decodeErr
+		http.Error(w, "Invalid callback", http.StatusUnprocessableEntity)
 		return
 	}
 	key := ""

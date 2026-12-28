@@ -7,6 +7,7 @@ import (
 
 type CompanyView struct {
 	ProviderTokenConfigured     bool                `json:"providerTokenConfigured"`
+	ProviderTokenMask           string              `json:"providerTokenMask,omitempty"`
 	LegacyProviderTokenFallback bool                `json:"legacyProviderTokenFallback"`
 	SMSProvider                 models.Provider     `json:"smsProvider"`
 	ProviderRoutes              []ProviderRouteView `json:"providerRoutes"`
