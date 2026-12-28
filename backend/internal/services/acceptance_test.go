@@ -120,7 +120,7 @@ func TestAcceptanceSMSDLRAndMOAdapters(t *testing.T) {
 	if ok, code := sender.Deliver(ctx, dlrJob, attempts.completed[0]); !ok || code != "" {
 		t.Fatal("DLR recovery failed")
 	}
-	if err := NewMOWorker(repo, sender, vault).process(ctx); err != nil {
+	if err := NewMOWorker(repo, sender, vault, 4).process(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if !repo.delivered || calls != 1 || transport.GetTotalCallCount() != 4 {
@@ -177,7 +177,7 @@ func TestPostgresSMSCallbackAcceptance(t *testing.T) {
 		return httpmock.NewStringResponse(http.StatusNoContent, ""), nil
 	})
 	sender := callbackclient.NewWithTransport(&http.Client{Transport: transport})
-	dlrWorker := NewCallbackWorker(callbacks, sender)
+	dlrWorker := NewCallbackWorker(callbacks, sender, 4)
 	if err := dlrWorker.process(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestPostgresSMSCallbackAcceptance(t *testing.T) {
 		}
 		return httpmock.NewStringResponse(http.StatusNoContent, ""), nil
 	})
-	worker := NewMOWorker(moRepo, sender, vault)
+	worker := NewMOWorker(moRepo, sender, vault, 4)
 	if err := worker.process(ctx); err != nil {
 		t.Fatal(err)
 	}

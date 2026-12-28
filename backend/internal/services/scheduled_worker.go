@@ -30,10 +30,11 @@ type ScheduledSMSWorker struct {
 	limiter       SendLimiter
 	vault         *security.ScheduledContentVault
 	callbackLevel smsprovider.CallbackLevel
+	concurrency   int
 }
 
-func NewScheduledSMSWorker(repo ScheduledWorkerRepository, provider SMSProvider, limiter SendLimiter, vault *security.ScheduledContentVault) *ScheduledSMSWorker {
-	return &ScheduledSMSWorker{repo: repo, provider: provider, limiter: limiter, vault: vault, callbackLevel: smsprovider.CallbackNone}
+func NewScheduledSMSWorker(repo ScheduledWorkerRepository, provider SMSProvider, limiter SendLimiter, vault *security.ScheduledContentVault, concurrency int) *ScheduledSMSWorker {
+	return &ScheduledSMSWorker{repo: repo, provider: provider, limiter: limiter, vault: vault, callbackLevel: smsprovider.CallbackNone, concurrency: concurrency}
 }
 func (w *ScheduledSMSWorker) SetCallbackLevel(level smsprovider.CallbackLevel) {
 	w.callbackLevel = level
@@ -48,7 +49,7 @@ func (w *ScheduledSMSWorker) Run(ctx context.Context) {
 		case <-ticker.C:
 			cycle, cancel := context.WithTimeout(ctx, workerCycleTimeout)
 			var group sync.WaitGroup
-			for range workerConcurrency {
+			for range w.concurrency {
 				group.Add(1)
 				go func() {
 					defer group.Done()

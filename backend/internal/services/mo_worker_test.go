@@ -71,7 +71,7 @@ func TestMOWorkerAuthorizationDecryptAndDetachedCompletion(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			sender := &moWorkerSender{cancel: cancel, success: tc.success}
-			if err := NewMOWorker(repo, sender, vault).process(ctx); err != nil {
+			if err := NewMOWorker(repo, sender, vault, 4).process(ctx); err != nil {
 				t.Fatal(err)
 			}
 			if sender.calls != tc.wantCalls || !repo.finished || repo.code != tc.wantCode || repo.delivered != tc.success || !repo.detached {

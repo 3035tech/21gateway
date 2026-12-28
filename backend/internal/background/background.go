@@ -75,9 +75,9 @@ func New(ctx context.Context, cfg config.Config, db *gorm.DB, provider *whitelab
 		alertMailer = &mail.SMTP{Host: cfg.RecoverySMTPHost, Port: cfg.RecoverySMTPPort, Username: cfg.RecoverySMTPUser, Password: cfg.RecoverySMTPPassword, From: cfg.RecoverySMTPFrom, AppURL: appURL}
 	}
 	w.notifications = services.NewNotificationService(repositories.NewNotifications(db), services.NewOperationsService(repositories.NewOperations(db)), alertMailer)
-	w.callback = services.NewCallbackWorker(repositories.NewCallbacks(db), w.sender)
+	w.callback = services.NewCallbackWorker(repositories.NewCallbacks(db), w.sender, cfg.CallbackWorkers)
 	if moVault.Enabled() {
-		w.mo = services.NewMOWorker(repositories.NewMOs(db), w.sender, moVault)
+		w.mo = services.NewMOWorker(repositories.NewMOs(db), w.sender, moVault, cfg.CallbackWorkers)
 	}
 	if cfg.MORetentionDays > 0 {
 		w.retention = services.NewMaintenanceService(repositories.NewMaintenance(db), nil, nil)
@@ -93,7 +93,7 @@ func New(ctx context.Context, cfg config.Config, db *gorm.DB, provider *whitelab
 			w.Close()
 			return nil, err
 		}
-		w.scheduled = services.NewScheduledSMSWorker(repositories.NewScheduledSMS(db), accountProvider, repositories.NewDispatchSendLimits(db, cfg.SendMessagesPerSecond), scheduledVault)
+		w.scheduled = services.NewScheduledSMSWorker(repositories.NewScheduledSMS(db), accountProvider, repositories.NewDispatchSendLimits(db, cfg.SendMessagesPerSecond), scheduledVault, cfg.SMSDispatchWorkers)
 		if cfg.ZougCallbackEnabled {
 			w.scheduled.SetCallbackLevel(smsprovider.CallbackAll)
 		}

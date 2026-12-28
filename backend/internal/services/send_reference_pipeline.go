@@ -21,6 +21,8 @@ type SendReferenceQueue interface {
 	Ack(context.Context, dispatchqueue.Delivery) error
 	Defer(context.Context, dispatchqueue.Delivery) error
 }
+const sendReferenceConcurrency = 4
+
 type SendReferencePipeline struct {
 	repo   SendReferenceRepository
 	queue  SendReferenceQueue
@@ -32,7 +34,7 @@ func NewSendReferencePipeline(repo SendReferenceRepository, queue SendReferenceQ
 }
 func (p *SendReferencePipeline) Run(ctx context.Context) {
 	var group sync.WaitGroup
-	for range workerConcurrency {
+	for range sendReferenceConcurrency {
 		group.Add(2)
 		go func() {
 			defer group.Done()

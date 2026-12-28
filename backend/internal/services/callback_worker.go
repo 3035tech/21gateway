@@ -10,7 +10,6 @@ import (
 	"time"
 )
 
-const workerConcurrency = 4
 const workerTick = time.Second
 const workerCycleTimeout = 20 * time.Second
 const maxCallbackBackoff = 15 * time.Minute
@@ -21,12 +20,13 @@ type CallbackSender interface {
 	Deliver(context.Context, models.CallbackJob, models.SMSAttempt) (bool, string)
 }
 type CallbackWorker struct {
-	repo   *repositories.Callbacks
-	sender CallbackSender
+	repo        *repositories.Callbacks
+	sender      CallbackSender
+	concurrency int
 }
 
-func NewCallbackWorker(repo *repositories.Callbacks, sender CallbackSender) *CallbackWorker {
-	return &CallbackWorker{repo: repo, sender: sender}
+func NewCallbackWorker(repo *repositories.Callbacks, sender CallbackSender, concurrency int) *CallbackWorker {
+	return &CallbackWorker{repo: repo, sender: sender, concurrency: concurrency}
 }
 func CallbackBackoff(attempts int) time.Duration {
 	if attempts < 1 {
@@ -69,7 +69,7 @@ func (w *CallbackWorker) cycle(ctx context.Context) {
 		return
 	}
 	var group sync.WaitGroup
-	for i := 0; i < workerConcurrency; i++ {
+	for range w.concurrency {
 		group.Add(1)
 		go func() {
 			defer group.Done()

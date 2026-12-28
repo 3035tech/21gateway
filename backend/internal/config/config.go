@@ -38,6 +38,7 @@ type Config struct {
 	SMSHistoryEncryptionKeys      string   `env:"SMS_HISTORY_ENCRYPTION_KEYS"`
 	SendMessagesPerSecond         int      `env:"SEND_MESSAGES_PER_SECOND" envDefault:"1000"`
 	SMSDispatchWorkers            int      `env:"SMS_DISPATCH_WORKERS" envDefault:"8"`
+	CallbackWorkers               int      `env:"CALLBACK_WORKERS" envDefault:"4"`
 	DBMaxOpenConns                int      `env:"DB_MAX_OPEN_CONNECTIONS" envDefault:"50"`
 	DBMaxIdleConns                int      `env:"DB_MAX_IDLE_CONNECTIONS" envDefault:"25"`
 	APIAuthenticationIPLimit      int      `env:"API_AUTH_IP_LIMIT_PER_MINUTE" envDefault:"600"`

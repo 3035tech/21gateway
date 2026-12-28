@@ -230,7 +230,7 @@ func TestScheduledWorkerBatchReusesIDsAndDoesNotRetryUnknown(t *testing.T) {
 			if unknown {
 				provider.err = apperrors.Wrap(apperrors.CodeUnknownOutcome, nil)
 			}
-			worker := NewScheduledSMSWorker(repo, provider, &countLimiter{allowed: true}, vault)
+			worker := NewScheduledSMSWorker(repo, provider, &countLimiter{allowed: true}, vault, 4)
 			if err := worker.process(context.Background()); err != nil {
 				t.Fatal(err)
 			}
@@ -261,7 +261,7 @@ func TestScheduledWorkerDefersBeforeSendAndBlocksInactiveAccount(t *testing.T) {
 		}
 		repo := &scheduledWorkerMemory{jobs: queue.jobs, credential: models.APICredential{ID: 7, Active: active}}
 		provider := &stubProvider{enabled: true}
-		if err := NewScheduledSMSWorker(repo, provider, &countLimiter{allowed: false}, vault).process(context.Background()); err != nil {
+		if err := NewScheduledSMSWorker(repo, provider, &countLimiter{allowed: false}, vault, 4).process(context.Background()); err != nil {
 			t.Fatal(err)
 		}
 		if len(provider.inputs) != 0 || repo.begun != 0 {
@@ -309,7 +309,7 @@ func TestScheduledDispatchUsesAvailableCapacityWithoutWaitingForWholeBatch(t *te
 	repo := &scheduledWorkerMemory{credential: models.APICredential{ID: 7, Active: true}}
 	provider := &stubProvider{enabled: true, response: smsprovider.SendResponse{MessageID: "550e8400-e29b-41d4-a716-446655440099", Status: string(whitelabel.StatusSent)}}
 	budget := &partialScheduleBudget{granted: 1}
-	progress, err := NewScheduledSMSWorker(repo, provider, budget, vault).processGroup(context.Background(), queue.jobs)
+	progress, err := NewScheduledSMSWorker(repo, provider, budget, vault, 4).processGroup(context.Background(), queue.jobs)
 	if err != nil || !progress || len(provider.inputs) != 1 || len(repo.completed) != 1 || repo.completed[0].ID != queue.jobs[0].AttemptID || repo.released != 1 || budget.reserves != 1 || budget.checks != 0 {
 		t.Fatal("partial budget stalled, duplicated reservation or lost receipt", err)
 	}

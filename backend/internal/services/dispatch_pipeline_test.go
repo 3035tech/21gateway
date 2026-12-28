@@ -153,8 +153,8 @@ func pipelineFixture(t *testing.T) (*pipelineMemory, *pipelineQueue, *stubProvid
 	queue := &pipelineQueue{}
 	provider := &stubProvider{enabled: true}
 	provider.response.MessageID = "550e8400-e29b-41d4-a716-446655440099"
-	sender := NewScheduledSMSWorker(memory, provider, &countLimiter{allowed: true}, vault)
-	return memory, queue, provider, NewDispatchPipeline(memory, queue, sender, workerConcurrency)
+	sender := NewScheduledSMSWorker(memory, provider, &countLimiter{allowed: true}, vault, 4)
+	return memory, queue, provider, NewDispatchPipeline(memory, queue, sender, 4)
 }
 func TestDispatchConcurrentDuplicateReferencesSendOnce(t *testing.T) {
 	repo, queue, provider, pipeline := pipelineFixture(t)
@@ -252,13 +252,13 @@ func TestDispatchMalformedReferenceDoesNotTouchSender(t *testing.T) {
 }
 func TestDispatchConsumersAreBoundedAndStopOnCancellation(t *testing.T) {
 	_, queue, _, pipeline := pipelineFixture(t)
-	queue.started = make(chan struct{}, workerConcurrency)
+	queue.started = make(chan struct{}, 4)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan struct{})
 	go func() { pipeline.Run(ctx); close(done) }()
 	deadline := time.After(5 * time.Second)
-	for range workerConcurrency {
+	for range 4 {
 		select {
 		case <-queue.started:
 		case <-deadline:
@@ -271,7 +271,7 @@ func TestDispatchConsumersAreBoundedAndStopOnCancellation(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("pipeline did not stop")
 	}
-	if queue.peak.Load() != workerConcurrency || queue.polling.Load() != 0 {
+	if queue.peak.Load() != 4 || queue.polling.Load() != 0 {
 		t.Fatal("unbounded or leaked consumers")
 	}
 }

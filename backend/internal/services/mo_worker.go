@@ -20,13 +20,14 @@ type MOSender interface {
 	DeliverMO(context.Context, string, models.MOMessage) (bool, string)
 }
 type MOWorker struct {
-	repo   MOWorkerRepository
-	sender MOSender
-	vault  *security.MOContentVault
+	repo        MOWorkerRepository
+	sender      MOSender
+	vault       *security.MOContentVault
+	concurrency int
 }
 
-func NewMOWorker(repo MOWorkerRepository, sender MOSender, vault *security.MOContentVault) *MOWorker {
-	return &MOWorker{repo: repo, sender: sender, vault: vault}
+func NewMOWorker(repo MOWorkerRepository, sender MOSender, vault *security.MOContentVault, concurrency int) *MOWorker {
+	return &MOWorker{repo: repo, sender: sender, vault: vault, concurrency: concurrency}
 }
 func (w *MOWorker) Run(ctx context.Context) {
 	ticker := time.NewTicker(workerTick)
@@ -43,7 +44,7 @@ func (w *MOWorker) Run(ctx context.Context) {
 				continue
 			}
 			var group sync.WaitGroup
-			for range workerConcurrency {
+			for range w.concurrency {
 				group.Add(1)
 				go func() {
 					defer group.Done()

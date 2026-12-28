@@ -84,7 +84,7 @@ func TestPostgresScheduledQueueLeasesAndUnknownRecovery(t *testing.T) {
 	}
 	provider := &stubProvider{enabled: true}
 	provider.response.MessageID = "550e8400-e29b-41d4-a716-446655440099"
-	if err := NewScheduledSMSWorker(repo, provider, &countLimiter{allowed: true}, vault).process(ctx); err != nil {
+	if err := NewScheduledSMSWorker(repo, provider, &countLimiter{allowed: true}, vault, 4).process(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if len(provider.inputs) != 1 || provider.inputs[0].Index != second[0].IDSMS {
