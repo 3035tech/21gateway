@@ -1,0 +1,103 @@
+{
+  "info": {
+    "_postman_id": "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+    "name": "21 Mobile Gateway - 5k SMS em lotes de 200",
+    "description": "25 chamadas POST /v1/send, com 200 SMS cada. Use somente no sandbox Zoug. Com SMS_SQS_ENABLED=true, o delay pode ser reduzido para 0 ms.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://21gateway-back.3035service.com"
+    },
+    {
+      "key": "apiUsername",
+      "value": ""
+    },
+    {
+      "key": "apiPassword",
+      "value": "",
+      "type": "secret"
+    },
+    {
+      "key": "sandboxConfirmed",
+      "value": "false"
+    }
+  ],
+  "item": [
+    {
+      "name": "POST /v1/send - lote de 200",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const baseUrl = pm.variables.get('baseUrl');",
+              "let host = ''; try { host = new URL(baseUrl).hostname; } catch (_) {}",
+              "if (pm.variables.get('sandboxConfirmed') !== 'true' || !['21gateway-back.3035service.com', 'localhost', '127.0.0.1'].includes(host)) { console.error('Skipped: confirm sandbox and use HML/localhost.'); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let results = null; try { results = pm.response.json(); } catch (_) {}",
+              "const accepted = Array.isArray(results) && results.length === 200 && results.every(item => item.status === 'OK' && item.code === 5);",
+              "pm.test('HTTP 200 and 200 accepted items', function () { pm.response.to.have.status(200); pm.expect(accepted).to.eql(true); });",
+              "if (!accepted) { console.error('Stopped. Reconcile id_sms/outcomes before retrying.'); pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{apiUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{apiPassword}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{payload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/v1/send",
+          "protocol": "https",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "send"
+          ]
+        },
+        "description": "25 iterações. Com SMS_SQS_ENABLED=true, use delay 0 ms. No modo síncrono, use 1100 ms."
+      },
+      "response": []
+    }
+  ]
+}
