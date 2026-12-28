@@ -60,6 +60,47 @@ func (r credentialStub) FindByUsername(context.Context, string) (models.APICrede
 	return r.credential, r.err
 }
 
+type credentialFunc func(context.Context, string) (models.APICredential, error)
+
+func (f credentialFunc) FindByUsername(ctx context.Context, username string) (models.APICredential, error) {
+	return f(ctx, username)
+}
+
+func TestAuthenticationCacheBypassesRepository(t *testing.T) {
+	hash, err := security.HashPassword("test-password-only")
+	if err != nil {
+		t.Fatal(err)
+	}
+	credential := models.APICredential{ID: 42, Username: "client", PasswordHash: hash, Active: true}
+	calls := 0
+	stub := credentialFunc(func(_ context.Context, _ string) (models.APICredential, error) {
+		calls++
+		if calls > 1 {
+			return models.APICredential{}, gorm.ErrRecordNotFound
+		}
+		return credential, nil
+	})
+	service, err := NewAuthService(stub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := &http.Request{Header: make(http.Header)}
+	request.SetBasicAuth("client", "test-password-only")
+	auth := request.Header.Get("Authorization")
+
+	first, err := service.Authenticate(context.Background(), auth)
+	if err != nil || first.ID != 42 || first.PasswordHash != "" {
+		t.Fatalf("first call: result=%+v err=%v", first, err)
+	}
+	second, err := service.Authenticate(context.Background(), auth)
+	if err != nil || second.ID != 42 || second.PasswordHash != "" {
+		t.Fatalf("second call (cache hit): result=%+v err=%v", second, err)
+	}
+	if calls != 1 {
+		t.Fatalf("expected 1 repository call, got %d", calls)
+	}
+}
+
 func TestAuthenticationRejectsUnknownDisabledAndWrongCredentials(t *testing.T) {
 	hash, err := security.HashPassword("test-password-only")
 	if err != nil {
