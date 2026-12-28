@@ -154,7 +154,7 @@ func pipelineFixture(t *testing.T) (*pipelineMemory, *pipelineQueue, *stubProvid
 	provider := &stubProvider{enabled: true}
 	provider.response.MessageID = "550e8400-e29b-41d4-a716-446655440099"
 	sender := NewScheduledSMSWorker(memory, provider, &countLimiter{allowed: true}, vault)
-	return memory, queue, provider, NewDispatchPipeline(memory, queue, sender)
+	return memory, queue, provider, NewDispatchPipeline(memory, queue, sender, workerConcurrency)
 }
 func TestDispatchConcurrentDuplicateReferencesSendOnce(t *testing.T) {
 	repo, queue, provider, pipeline := pipelineFixture(t)

@@ -37,6 +37,7 @@ type Config struct {
 	SMSHistoryActiveKeyID         string   `env:"SMS_HISTORY_ACTIVE_KEY_ID"`
 	SMSHistoryEncryptionKeys      string   `env:"SMS_HISTORY_ENCRYPTION_KEYS"`
 	SendMessagesPerSecond         int      `env:"SEND_MESSAGES_PER_SECOND" envDefault:"1000"`
+	SMSDispatchWorkers            int      `env:"SMS_DISPATCH_WORKERS" envDefault:"8"`
 	DBMaxOpenConns                int      `env:"DB_MAX_OPEN_CONNECTIONS" envDefault:"50"`
 	DBMaxIdleConns                int      `env:"DB_MAX_IDLE_CONNECTIONS" envDefault:"25"`
 	APIAuthenticationIPLimit      int      `env:"API_AUTH_IP_LIMIT_PER_MINUTE" envDefault:"600"`
@@ -92,7 +93,7 @@ func Load() (Config, error) {
 	if err := env.Parse(&cfg); err != nil {
 		return cfg, apperrors.Wrap(apperrors.CodeConfigurationInvalid, err)
 	}
-	if cfg.SendMessagesPerSecond < 1 || cfg.DBMaxOpenConns < 1 || cfg.DBMaxIdleConns < 1 || cfg.DBMaxIdleConns > cfg.DBMaxOpenConns {
+	if cfg.SendMessagesPerSecond < 1 || cfg.SMSDispatchWorkers < 1 || cfg.SMSDispatchWorkers > 64 || cfg.DBMaxOpenConns < 1 || cfg.DBMaxIdleConns < 1 || cfg.DBMaxIdleConns > cfg.DBMaxOpenConns {
 		return cfg, apperrors.Wrap(apperrors.CodeConfigurationInvalid, nil)
 	}
 	if cfg.APIAuthenticationIPLimit < 1 || cfg.APIAuthenticationIPLimit > security.MaximumAuthenticationIPLimit {

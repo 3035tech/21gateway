@@ -29,17 +29,18 @@ type DispatchQueue interface {
 	Defer(context.Context, dispatchqueue.Delivery) error
 }
 type DispatchPipeline struct {
-	repo   DispatchBatchRepository
-	queue  DispatchQueue
-	sender *ScheduledSMSWorker
+	repo        DispatchBatchRepository
+	queue       DispatchQueue
+	sender      *ScheduledSMSWorker
+	concurrency int
 }
 
-func NewDispatchPipeline(repo DispatchBatchRepository, queue DispatchQueue, sender *ScheduledSMSWorker) *DispatchPipeline {
-	return &DispatchPipeline{repo: repo, queue: queue, sender: sender}
+func NewDispatchPipeline(repo DispatchBatchRepository, queue DispatchQueue, sender *ScheduledSMSWorker, concurrency int) *DispatchPipeline {
+	return &DispatchPipeline{repo: repo, queue: queue, sender: sender, concurrency: concurrency}
 }
 func (p *DispatchPipeline) Run(ctx context.Context) {
 	var group sync.WaitGroup
-	for range workerConcurrency {
+	for range p.concurrency {
 		group.Add(2)
 		go func() {
 			defer group.Done()

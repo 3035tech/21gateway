@@ -112,7 +112,7 @@ func New(ctx context.Context, cfg config.Config, db *gorm.DB, provider *whitelab
 			if cfg.SMSSQSEnabled {
 				w.sendReferences = services.NewSendReferencePipeline(repositories.NewSendReferences(db), w.queue, w.scheduled)
 			} else {
-				w.pipeline = services.NewDispatchPipeline(repositories.NewDispatchBatches(db), w.queue, w.scheduled)
+				w.pipeline = services.NewDispatchPipeline(repositories.NewDispatchBatches(db, cfg.SMSDispatchWorkers), w.queue, w.scheduled, cfg.SMSDispatchWorkers)
 			}
 		}
 	}

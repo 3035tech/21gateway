@@ -18,7 +18,7 @@ func TestPostgresDispatchOutboxPublicationLeasesAndPartialBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	scheduled := repositories.NewScheduledSMS(db)
-	batches := repositories.NewDispatchBatches(db)
+	batches := repositories.NewDispatchBatches(db, workerConcurrency)
 	vault := scheduledVault(t)
 	messages := make([]dtos.LegacySMS, 200)
 	for i := range messages {
