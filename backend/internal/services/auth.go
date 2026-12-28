@@ -2,8 +2,11 @@ package services
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	"gorm.io/gorm"
@@ -12,6 +15,51 @@ import (
 	"github.com/21mobile/sms-gateway/internal/models"
 	"github.com/21mobile/sms-gateway/internal/security"
 )
+
+// credentialCacheTTL is how long a successfully verified credential is reused
+// without re-running Argon2id. At 10 s, revoked or expired credentials stay
+// valid for at most one additional window, while throughput is uncapped.
+const credentialCacheTTL = 10 * time.Second
+
+type credentialCacheEntry struct {
+	credential models.APICredential
+	expiresAt  time.Time
+}
+
+type credentialCache struct {
+	mu    sync.Mutex
+	items map[string]credentialCacheEntry
+}
+
+func (c *credentialCache) get(key string) (models.APICredential, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	entry, ok := c.items[key]
+	if !ok || time.Now().After(entry.expiresAt) {
+		delete(c.items, key)
+		return models.APICredential{}, false
+	}
+	return entry.credential, true
+}
+
+func (c *credentialCache) set(key string, credential models.APICredential) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.items == nil {
+		c.items = make(map[string]credentialCacheEntry)
+	}
+	c.items[key] = credentialCacheEntry{credential: credential, expiresAt: time.Now().Add(credentialCacheTTL)}
+}
+
+// authCacheKey returns a stable lookup key for a username+password pair.
+// SHA-256 is cheap, deterministic, and avoids keeping plaintext in memory.
+func authCacheKey(username, password string) string {
+	h := sha256.New()
+	h.Write([]byte(username))
+	h.Write([]byte{0})
+	h.Write([]byte(password))
+	return hex.EncodeToString(h.Sum(nil))
+}
 
 type CredentialReader interface {
 	FindByUsername(context.Context, string) (models.APICredential, error)
@@ -29,6 +77,7 @@ type AuthService struct {
 	ipLimit    int
 	dummyHash  string
 	checks     chan struct{}
+	cache      credentialCache
 }
 
 func NewAuthService(repository CredentialReader) (*AuthService, error) {
@@ -81,6 +130,16 @@ func (s *AuthService) Authenticate(ctx context.Context, authorization string) (m
 			return empty, apperrors.Wrap(apperrors.CodeRateLimited, nil)
 		}
 	}
+	// Short-lived cache: skip Argon2id when the same credential was verified
+	// recently. We still check validity and company status from the cached record
+	// so that an expiry or block takes effect within the TTL window.
+	key := authCacheKey(username, password)
+	if cached, ok := s.cache.get(key); ok {
+		if cached.ValidAt(time.Now()) && (cached.CompanyID == nil || (cached.CompanyActive != nil && *cached.CompanyActive)) {
+			return cached, nil
+		}
+		// Cached entry no longer valid; fall through to full re-verification.
+	}
 	// Wait briefly for a slot before giving up. Argon2id takes ~50-100ms;
 	// 250ms covers transient bursts without meaningfully helping a slowloris attacker.
 	t := time.NewTimer(250 * time.Millisecond)
@@ -115,6 +174,7 @@ func (s *AuthService) Authenticate(ctx context.Context, authorization string) (m
 	}
 	// The password hash is not needed downstream and must not enter request logs.
 	credential.PasswordHash = ""
+	s.cache.set(key, credential)
 	return credential, nil
 }
 
