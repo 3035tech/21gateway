@@ -24,7 +24,28 @@ import {
   Inbox,
   CloudOff,
   ArrowLeftRight,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
 } from 'lucide-react'
+
+function buildPageRange(current: number, total: number): (number | 'ellipsis')[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  const delta = 2
+  const left = current - delta
+  const right = current + delta
+  const range: (number | 'ellipsis')[] = [1]
+  if (left > 2) range.push('ellipsis')
+  for (let i = Math.max(2, left); i <= Math.min(total - 1, right); i++) {
+    range.push(i)
+  }
+  if (right < total - 1) range.push('ellipsis')
+  range.push(total)
+  return range
+}
 
 type DataTableProps<T> = {
   columns: ColumnDef<T>[]
@@ -300,66 +321,114 @@ export function DataTable<T>({
           </div>
         ) : null}
       </div>
-      {total > 0 && !isLoading && !error ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 px-1 text-sm text-slate-600">
-          <label className="flex items-center gap-2 whitespace-nowrap">
-            {t('common.itemsPerPage')}
-            <AppSelect
-              className="min-w-0"
-              value={pagination.pageSize}
-              label={t('common.itemsPerPage')}
-              onValueChange={(value) =>
-                onPaginationChange({
-                  pageIndex: 0,
-                  pageSize: Number(value),
-                })
-              }
-              disabled={isLoading}
-              options={PAGE_SIZE_OPTIONS.map((size) => ({
-                value: size,
-                label: String(size),
-              }))}
-            />
-          </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <span aria-live="polite">
-              {total > 0 && !error && !isLoading ? (
-                <span className="mr-3 hidden tabular-nums xl:inline">
-                  {t('common.resultsRange', {
-                    from: pagination.pageIndex * pagination.pageSize + 1,
-                    to:
-                      pagination.pageIndex * pagination.pageSize + data.length,
-                    total,
-                  })}
-                </span>
-              ) : null}
-              {t('common.page', {
-                page: error ? 1 : pagination.pageIndex + 1,
-                pages: Math.max(1, table.getPageCount()),
-                count: error ? 0 : total,
-              })}
-            </span>
-            <button
-              type="button"
-              disabled={isLoading || !table.getCanPreviousPage()}
-              onClick={() => table.previousPage()}
-              aria-label={t('common.previous')}
-              className="button-secondary"
-            >
-              {t('common.previous')}
-            </button>
-            <button
-              type="button"
-              disabled={isLoading || !table.getCanNextPage()}
-              onClick={() => table.nextPage()}
-              aria-label={t('common.next')}
-              className="button-secondary"
-            >
-              {t('common.next')}
-            </button>
+      {total > 0 && !isLoading && !error ? (() => {
+        const currentPage = pagination.pageIndex + 1
+        const pageCount = Math.max(1, table.getPageCount())
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-4 px-1 text-sm text-slate-600">
+            <label className="flex items-center gap-2 whitespace-nowrap">
+              {t('common.itemsPerPage')}
+              <AppSelect
+                className="min-w-0"
+                value={pagination.pageSize}
+                label={t('common.itemsPerPage')}
+                onValueChange={(value) =>
+                  onPaginationChange({
+                    pageIndex: 0,
+                    pageSize: Number(value),
+                  })
+                }
+                disabled={isLoading}
+                options={PAGE_SIZE_OPTIONS.map((size) => ({
+                  value: size,
+                  label: String(size),
+                }))}
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="mr-2 hidden tabular-nums xl:inline" aria-hidden="true">
+                {t('common.resultsRange', {
+                  from: pagination.pageIndex * pagination.pageSize + 1,
+                  to: pagination.pageIndex * pagination.pageSize + data.length,
+                  total,
+                })}
+                {' · '}
+              </span>
+              <span aria-live="polite" className="mr-2 tabular-nums">
+                {t('common.page', {
+                  page: currentPage,
+                  pages: pageCount,
+                  count: total,
+                })}
+              </span>
+              <button
+                type="button"
+                disabled={!table.getCanPreviousPage()}
+                onClick={() => table.setPageIndex(0)}
+                aria-label={t('common.goToFirstPage')}
+                className="button-icon-nav"
+              >
+                <ChevronsLeft size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={!table.getCanPreviousPage()}
+                onClick={() => table.previousPage()}
+                aria-label={t('common.previous')}
+                className="button-icon-nav"
+              >
+                <ChevronLeft size={16} aria-hidden="true" />
+              </button>
+              {buildPageRange(currentPage, pageCount).map((item, idx) =>
+                item === 'ellipsis' ? (
+                  <span
+                    key={`ellipsis-${idx}`}
+                    aria-hidden="true"
+                    className="hidden select-none px-1 text-slate-400 sm:inline"
+                  >
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    disabled={item === currentPage}
+                    onClick={() =>
+                      onPaginationChange({
+                        pageIndex: item - 1,
+                        pageSize: pagination.pageSize,
+                      })
+                    }
+                    aria-label={t('common.goToPage', { page: item })}
+                    aria-current={item === currentPage ? 'page' : undefined}
+                    className="button-page-nav"
+                  >
+                    {item}
+                  </button>
+                ),
+              )}
+              <button
+                type="button"
+                disabled={!table.getCanNextPage()}
+                onClick={() => table.nextPage()}
+                aria-label={t('common.next')}
+                className="button-icon-nav"
+              >
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={!table.getCanNextPage()}
+                onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+                aria-label={t('common.goToLastPage')}
+                className="button-icon-nav"
+              >
+                <ChevronsRight size={16} aria-hidden="true" />
+              </button>
+            </div>
           </div>
-        </div>
-      ) : null}
+        )
+      })() : null}
     </section>
   )
 }

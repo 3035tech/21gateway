@@ -98,6 +98,24 @@ describe('DataTable server query controls', () => {
       screen.queryByRole('button', { name: 'Próxima' }),
     ).not.toBeInTheDocument()
   })
+  it('jumps to a specific page via numbered page button', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    // total=75, pageSize=25 → 3 pages; buttons: Página 1, Página 2, Página 3
+    await user.click(screen.getByRole('button', { name: 'Página 3' }))
+    expect(queryState().pagination).toEqual({ pageIndex: 2, pageSize: 25 })
+    // Last button should now be disabled; first should be enabled
+    expect(screen.getByRole('button', { name: 'Próxima' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Anterior' })).not.toBeDisabled()
+  })
+  it('jumps to first and last page via navigation buttons', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Última página' }))
+    expect(queryState().pagination.pageIndex).toBe(2)
+    await user.click(screen.getByRole('button', { name: 'Primeira página' }))
+    expect(queryState().pagination.pageIndex).toBe(0)
+  })
   it('explains an empty filtered result and clears the search', async () => {
     const user = userEvent.setup()
     render(<Harness empty />)

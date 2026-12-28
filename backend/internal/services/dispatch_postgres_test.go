@@ -141,8 +141,14 @@ func TestPostgresDispatchOutboxPublicationLeasesAndPartialBudget(t *testing.T) {
 	}
 	// Keep a deterministic reservation visible throughout this test without sleeps.
 	// Pre-fill all but one slot of the shared budget so ReserveUpTo returns exactly 1.
-	if err := db.Exec("INSERT INTO send_reservations(credential_id,messages,created_at,scope) VALUES (?,?,NOW()+INTERVAL '1 minute','dispatch')", credentials[0].ID, repositories.DefaultMaxProviderMessagesPerSecond-1).Error; err != nil {
-		t.Fatal(err)
+	// Each row is capped at 200 by the check constraint, so distribute across rows.
+	remaining := repositories.DefaultMaxProviderMessagesPerSecond - 1
+	for remaining > 0 {
+		chunk := min(remaining, 200)
+		if err := db.Exec("INSERT INTO send_reservations(credential_id,messages,created_at,scope) VALUES (?,?,NOW()+INTERVAL '1 minute','dispatch')", credentials[0].ID, chunk).Error; err != nil {
+			t.Fatal(err)
+		}
+		remaining -= chunk
 	}
 	granted, err := repositories.NewDispatchSendLimits(db, repositories.DefaultMaxProviderMessagesPerSecond).ReserveUpTo(ctx, credentials[1].ID, 200)
 	if err != nil || granted != 1 {
