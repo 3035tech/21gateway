@@ -92,6 +92,9 @@ func Load() (Config, error) {
 	if err := env.Parse(&cfg); err != nil {
 		return cfg, apperrors.Wrap(apperrors.CodeConfigurationInvalid, err)
 	}
+	if cfg.SendMessagesPerSecond < 1 || cfg.DBMaxOpenConns < 1 || cfg.DBMaxIdleConns < 1 || cfg.DBMaxIdleConns > cfg.DBMaxOpenConns {
+		return cfg, apperrors.Wrap(apperrors.CodeConfigurationInvalid, nil)
+	}
 	if cfg.APIAuthenticationIPLimit < 1 || cfg.APIAuthenticationIPLimit > security.MaximumAuthenticationIPLimit {
 		return cfg, apperrors.Wrap(apperrors.CodeConfigurationInvalid, nil)
 	}

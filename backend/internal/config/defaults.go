@@ -16,8 +16,8 @@ const (
 	MaxHeaderBytes             = 64 << 10
 	MaxBodyBytes               = 1 << 20
 	CORSMaxAgeSeconds          = 300
-	DatabaseMaxOpenConnections = 20
-	DatabaseMaxIdleConnections = 10
+	DatabaseMaxOpenConnections = 50
+	DatabaseMaxIdleConnections = 25
 	DatabaseConnectionLifetime = 30 * time.Minute
 	DatabaseConnectionIdleTime = 5 * time.Minute
 	ExitFailure                = 1

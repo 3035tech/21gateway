@@ -115,6 +115,43 @@ func TestVersionedMOIngressRequiresStableFingerprintKey(t *testing.T) {
 	}
 }
 
+func TestDatabasePoolConfiguration(t *testing.T) {
+	operationEnvironment(t)
+	for _, tc := range []struct{ open, idle string }{
+		{"0", "1"},
+		{"1", "0"},
+		{"5", "10"},
+		{"invalid", "1"},
+	} {
+		t.Setenv("DB_MAX_OPEN_CONNECTIONS", tc.open)
+		t.Setenv("DB_MAX_IDLE_CONNECTIONS", tc.idle)
+		if _, err := Load(); err == nil {
+			t.Fatalf("invalid pool config accepted: open=%s idle=%s", tc.open, tc.idle)
+		}
+	}
+	t.Setenv("DB_MAX_OPEN_CONNECTIONS", "50")
+	t.Setenv("DB_MAX_IDLE_CONNECTIONS", "25")
+	cfg, err := Load()
+	if err != nil || cfg.DBMaxOpenConns != 50 || cfg.DBMaxIdleConns != 25 {
+		t.Fatal("pool config override failed", err)
+	}
+}
+
+func TestSendRateConfiguration(t *testing.T) {
+	operationEnvironment(t)
+	for _, value := range []string{"0", "-1", "invalid"} {
+		t.Setenv("SEND_MESSAGES_PER_SECOND", value)
+		if _, err := Load(); err == nil {
+			t.Fatal("invalid send rate accepted", value)
+		}
+	}
+	t.Setenv("SEND_MESSAGES_PER_SECOND", "5000")
+	cfg, err := Load()
+	if err != nil || cfg.SendMessagesPerSecond != 5000 {
+		t.Fatal("send rate override failed", err)
+	}
+}
+
 func TestAuthenticationBudgetConfiguration(t *testing.T) {
 	operationEnvironment(t)
 	for _, value := range []string{"0", "-1", "1000001", "invalid"} {
