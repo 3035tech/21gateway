@@ -152,6 +152,32 @@ func TestSendRateConfiguration(t *testing.T) {
 	}
 }
 
+func TestWorkerConcurrencyConfiguration(t *testing.T) {
+	operationEnvironment(t)
+	for _, tc := range []struct{ dispatch, callback string }{
+		{"0", "4"},
+		{"-1", "4"},
+		{"65", "4"},
+		{"invalid", "4"},
+		{"8", "0"},
+		{"8", "-1"},
+		{"8", "65"},
+		{"8", "invalid"},
+	} {
+		t.Setenv("SMS_DISPATCH_WORKERS", tc.dispatch)
+		t.Setenv("CALLBACK_WORKERS", tc.callback)
+		if _, err := Load(); err == nil {
+			t.Fatalf("invalid worker config accepted: dispatch=%s callback=%s", tc.dispatch, tc.callback)
+		}
+	}
+	t.Setenv("SMS_DISPATCH_WORKERS", "16")
+	t.Setenv("CALLBACK_WORKERS", "8")
+	cfg, err := Load()
+	if err != nil || cfg.SMSDispatchWorkers != 16 || cfg.CallbackWorkers != 8 {
+		t.Fatal("worker concurrency override failed", err)
+	}
+}
+
 func TestAuthenticationBudgetConfiguration(t *testing.T) {
 	operationEnvironment(t)
 	for _, value := range []string{"0", "-1", "1000001", "invalid"} {

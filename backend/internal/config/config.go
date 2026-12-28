@@ -94,7 +94,7 @@ func Load() (Config, error) {
 	if err := env.Parse(&cfg); err != nil {
 		return cfg, apperrors.Wrap(apperrors.CodeConfigurationInvalid, err)
 	}
-	if cfg.SendMessagesPerSecond < 1 || cfg.SMSDispatchWorkers < 1 || cfg.SMSDispatchWorkers > 64 || cfg.DBMaxOpenConns < 1 || cfg.DBMaxIdleConns < 1 || cfg.DBMaxIdleConns > cfg.DBMaxOpenConns {
+	if cfg.SendMessagesPerSecond < 1 || cfg.SMSDispatchWorkers < 1 || cfg.SMSDispatchWorkers > 64 || cfg.CallbackWorkers < 1 || cfg.CallbackWorkers > 64 || cfg.DBMaxOpenConns < 1 || cfg.DBMaxIdleConns < 1 || cfg.DBMaxIdleConns > cfg.DBMaxOpenConns {
 		return cfg, apperrors.Wrap(apperrors.CodeConfigurationInvalid, nil)
 	}
 	if cfg.APIAuthenticationIPLimit < 1 || cfg.APIAuthenticationIPLimit > security.MaximumAuthenticationIPLimit {
