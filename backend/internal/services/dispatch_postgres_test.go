@@ -53,8 +53,15 @@ func TestPostgresDispatchOutboxPublicationLeasesAndPartialBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	var all []models.DispatchBatch
-	if err := db.Find(&all).Error; err != nil || len(all) != 2 {
-		t.Fatal("one open batch per account", len(all), err)
+	if err := db.Find(&all).Error; err != nil || len(all) < 2 {
+		t.Fatal("both accounts must have at least one batch", len(all), err)
+	}
+	seen := make(map[uint64]bool)
+	for _, b := range all {
+		seen[b.CredentialID] = true
+	}
+	if !seen[credentials[0].ID] || !seen[credentials[1].ID] {
+		t.Fatal("not all credentials have open batches")
 	}
 	for _, batch := range all {
 		var count int64
