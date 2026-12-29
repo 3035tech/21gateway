@@ -140,9 +140,15 @@ func (p *DispatchPipeline) publishNext(ctx context.Context) (bool, error) {
 func (p *DispatchPipeline) consume(ctx context.Context, message dispatchqueue.Delivery) error {
 	id, err := dispatchqueue.ParseReference(message.Body)
 	if err != nil {
-		slog.Warn("Invalid dispatch reference received")
-		// Keep the normal visibility timeout so poison payloads do not hot-loop.
-		return err
+		// Legacy send-reference format published by the old SendReferencePipeline
+		// ({"version":2,"send_id":"..."}). Those rows have send_reference=TRUE and are
+		// never picked up by this pipeline. ACK to drain the queue without looping.
+		if _, legacyErr := dispatchqueue.ParseSendReference(message.Body); legacyErr == nil {
+			slog.Info("Draining legacy send reference from dispatch queue")
+			return p.ackMessage(ctx, message)
+		}
+		slog.Warn("Invalid dispatch reference received; acking to prevent loop")
+		return p.ackMessage(ctx, message)
 	}
 	jobs, done, err := p.repo.ClaimBatch(ctx, id)
 	if err != nil {

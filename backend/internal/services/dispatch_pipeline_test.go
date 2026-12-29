@@ -239,15 +239,26 @@ func TestDispatchPublicationFailureRetainsOutboxIntent(t *testing.T) {
 		t.Fatal("outbox publication caused premature send")
 	}
 }
-func TestDispatchMalformedReferenceDoesNotTouchSender(t *testing.T) {
+func TestDispatchMalformedReferenceAcksToPreventLoop(t *testing.T) {
 	_, queue, provider, pipeline := pipelineFixture(t)
 	message := pipelineDelivery()
 	message.Body = `{"version":1,"message":"private-message"}`
-	if err := pipeline.consume(context.Background(), message); err == nil {
-		t.Fatal("poison reference accepted")
+	if err := pipeline.consume(context.Background(), message); err != nil {
+		t.Fatal("poison reference should be acked, not deferred:", err)
 	}
-	if queue.acks != 0 || queue.defers != 0 || len(provider.inputs) != 0 {
-		t.Fatal("poison payload processed or discarded")
+	if queue.acks != 1 || queue.defers != 0 || len(provider.inputs) != 0 {
+		t.Fatalf("expected ack=1 defer=0 sends=0, got ack=%d defer=%d sends=%d", queue.acks, queue.defers, len(provider.inputs))
+	}
+}
+func TestDispatchLegacySendReferenceAcksToPreventLoop(t *testing.T) {
+	_, queue, provider, pipeline := pipelineFixture(t)
+	message := pipelineDelivery()
+	message.Body = `{"version":2,"sendId":"42"}`
+	if err := pipeline.consume(context.Background(), message); err != nil {
+		t.Fatal("legacy send reference should be acked:", err)
+	}
+	if queue.acks != 1 || queue.defers != 0 || len(provider.inputs) != 0 {
+		t.Fatalf("expected ack=1 defer=0 sends=0, got ack=%d defer=%d sends=%d", queue.acks, queue.defers, len(provider.inputs))
 	}
 }
 func TestDispatchConsumersAreBoundedAndStopOnCancellation(t *testing.T) {
