@@ -29,7 +29,6 @@ type Workers struct {
 	notifications    *services.NotificationService
 	scheduled        *services.ScheduledSMSWorker
 	pipeline         *services.DispatchPipeline
-	sendReferences   *services.SendReferencePipeline
 	sender           *callback.Client
 	queue            *dispatchqueue.Client
 	days             int
@@ -109,11 +108,7 @@ func New(ctx context.Context, cfg config.Config, db *gorm.DB, provider *whitelab
 				w.Close()
 				return nil, err
 			}
-			if cfg.SMSSQSEnabled {
-				w.sendReferences = services.NewSendReferencePipeline(repositories.NewSendReferences(db), w.queue, w.scheduled)
-			} else {
-				w.pipeline = services.NewDispatchPipeline(repositories.NewDispatchBatches(db, cfg.SMSDispatchWorkers), w.queue, w.scheduled, cfg.SMSDispatchWorkers)
-			}
+			w.pipeline = services.NewDispatchPipeline(repositories.NewDispatchBatches(db, cfg.SMSDispatchWorkers), w.queue, w.scheduled, cfg.SMSDispatchWorkers)
 		}
 	}
 	return w, nil
@@ -126,12 +121,11 @@ func (w *Workers) Run(ctx context.Context) {
 		group.Add(1)
 		go func() { defer group.Done(); run(ctx) }()
 	}
-	if w.sendReferences != nil {
-		slog.Info("SMS reference worker started")
-		start(w.sendReferences.Run)
-	} else if w.pipeline != nil {
+	if w.pipeline != nil {
+		slog.Info("SMS dispatch pipeline started")
 		start(w.pipeline.Run)
 	} else if w.scheduled != nil {
+		slog.Info("SMS scheduler worker started")
 		start(w.scheduled.Run)
 	}
 	if w.mo != nil {

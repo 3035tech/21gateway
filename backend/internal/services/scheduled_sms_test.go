@@ -75,6 +75,25 @@ func TestAllSendsAreAcceptedBeforeProviderCallInQueueMode(t *testing.T) {
 		t.Fatal("queued content encryption")
 	}
 }
+func TestScheduledMessagesUseSchedulerEvenWhenAsyncQueueIsSet(t *testing.T) {
+	sqsRepo := &scheduleMemory{}
+	schedulerRepo := &scheduleMemory{}
+	service := NewSMSServiceWithLimiter(&memoryAttempts{}, &stubProvider{enabled: true}, &countLimiter{allowed: true})
+	service.SetDispatchQueue(NewScheduledSMSService(sqsRepo, scheduledVault(t)))
+	service.SetScheduler(NewScheduledSMSService(schedulerRepo, scheduledVault(t)))
+	future := futureSMS()
+	results, err := service.Send(context.Background(), 7, []dtos.LegacySMS{future})
+	if err != nil || len(results) != 1 || results[0].Code != dtos.LegacyCodeAccepted {
+		t.Fatal("scheduled send failed", err)
+	}
+	if len(sqsRepo.jobs) != 0 {
+		t.Fatal("scheduled message routed to SQS queue instead of scheduler")
+	}
+	if len(schedulerRepo.jobs) != 1 || schedulerRepo.jobs[0].Attempt.ScheduledAt == nil {
+		t.Fatal("scheduled message not in scheduler repo")
+	}
+}
+
 func TestScheduledAdmissionEncrypts200AndReservesNoProviderBudget(t *testing.T) {
 	repo := &scheduleMemory{}
 	vault := scheduledVault(t)

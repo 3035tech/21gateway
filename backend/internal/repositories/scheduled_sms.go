@@ -161,11 +161,7 @@ func (r *ScheduledSMS) Begin(ctx context.Context, jobs []models.ScheduledSMS) er
 	})
 }
 func (r *ScheduledSMS) Release(ctx context.Context, jobs []models.ScheduledSMS) error {
-	delay := time.Second
-	if jobs[0].SendReference {
-		delay = 30 * time.Second
-	}
-	resume := time.Now().UTC().Add(delay)
+	resume := time.Now().UTC().Add(time.Second)
 	result := r.db.WithContext(ctx).Model(&models.ScheduledSMS{}).Where("id IN ? AND state=? AND lease_token=?", scheduleIDs(jobs), models.ScheduleClaimed, jobs[0].LeaseToken).Updates(map[string]any{"state": models.ScheduleQueued, "available_at": resume, "publish_after": resume, "lease_token": nil, "lease_until": nil})
 	return scheduleUpdated(result, len(jobs))
 }

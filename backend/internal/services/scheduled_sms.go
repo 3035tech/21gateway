@@ -113,7 +113,7 @@ func (s *ScheduledSMSService) enqueue(ctx context.Context, credentialID uint64, 
 			attempt.ContentRef = &reference
 			attempt.EncryptedMessage = historyCiphertext
 		}
-		jobs = append(jobs, models.ScheduledSMS{CredentialID: credentialID, EventKey: key, EncryptedMessage: ciphertext, DueAt: due, AvailableAt: due, State: models.ScheduleQueued, SendReference: allowImmediate, Attempt: attempt})
+		jobs = append(jobs, models.ScheduledSMS{CredentialID: credentialID, EventKey: key, EncryptedMessage: ciphertext, DueAt: due, AvailableAt: due, State: models.ScheduleQueued, Attempt: attempt})
 		positions = append(positions, i)
 	}
 	if len(jobs) == 0 {

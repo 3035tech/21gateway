@@ -122,15 +122,15 @@ func (s *SMSService) Send(ctx context.Context, credentialID uint64, messages []d
 	if len(messages) < 1 || len(messages) > smsprovider.MaximumBatchMessages {
 		return []dtos.LegacySendResult{failure(dtos.LegacySMS{}, apperrors.CodeInvalidRequest)}, nil
 	}
-	if s.asyncQueue != nil {
-		return s.sendQueued(ctx, credentialID, messages)
-	}
 	if s.scheduler != nil {
 		for _, m := range messages {
 			if m.ScheduledDate != nil && *m.ScheduledDate != 0 {
 				return s.sendWithSchedules(ctx, credentialID, messages)
 			}
 		}
+	}
+	if s.asyncQueue != nil {
+		return s.sendQueued(ctx, credentialID, messages)
 	}
 	if len(messages) > 1 {
 		return s.sendBatch(ctx, credentialID, messages)

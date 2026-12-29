@@ -112,9 +112,8 @@ func run() error {
 		scheduler.SetHistoryVault(historyVault)
 		if cfg.SMSSQSEnabled {
 			sender.SetDispatchQueue(scheduler)
-		} else {
-			sender.SetScheduler(scheduler)
 		}
+		sender.SetScheduler(scheduler)
 	}
 	workers, err := background.New(ctx, cfg, db, provider, vault, moVault)
 	if err != nil {
