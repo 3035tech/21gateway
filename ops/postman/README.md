@@ -10,7 +10,7 @@ Há três execuções de lote imediato e uma de agendamento para `POST /v1/send`
 
 Para validar apenas uma chamada antes da carga, use `sms-single-request.postman_collection.json` com `sms-single-request.postman-data.json`. No Runner, carregue esse arquivo de dados e rode **1 iteração**.
 
-Para testar agendamento, use `sms-load-scheduled-5k.postman_collection.json` com `sms-load-scheduled-5k.postman-data.json`: são 25 chamadas de 200, totalizando 5.000 mensagens.
+Para testar agendamento, use `sms-load-scheduled-5k.postman_collection.json` com `sms-load-scheduled-5k.postman-data.json`: são 25 chamadas de 200, totalizando 5.000 mensagens. O script `run-scheduled-5k.sh` executa este cenário pela linha de comando via Newman (veja abaixo).
 
 Os destinos são números sintéticos aleatórios de 11 dígitos; cada chamada tem `correlationId` exclusivo. Os dados devem ser usados somente com uma credencial e um ambiente Zoug sandbox.
 
@@ -47,6 +47,23 @@ Com `SMS_SQS_ENABLED=true` no HML, `OK`/código 5 confirma aceite durável pela 
 Cada mensagem possui uma referência de rastreamento, não uma chave de idempotência. A aplicação não repete automaticamente envios de resultado incerto. Não repita uma execução interrompida sem reconciliar os registros antes.
 
 O cenário unitário causa muito mais chamadas e pode acionar callbacks e retries do sandbox. Os registros recentes mostraram callbacks recebidos com `404 invalid_provider_or_token`; considere esse volume ao monitorar o teste. A credencial 21gw5 também recebeu `422` da Zoug por enviar `callback_level` sem `callback_url`; use uma credencial de sandbox cujo contrato esteja preparado para esse fluxo.
+
+## Executar pela linha de comando (Newman)
+
+O script `run-scheduled-5k.sh` executa o cenário de agendamento 5k sem abrir o Postman:
+
+```sh
+export API_USERNAME=seu_usuario
+export API_PASSWORD=sua_senha
+export SCHEDULED_DATE=2026-12-30
+export SCHEDULED_TIME=14:00
+# Opcional: BASE_URL, SCHEDULED_TIMEZONE, REQUEST_DELAY
+bash ops/postman/run-scheduled-5k.sh
+```
+
+Variáveis obrigatórias: `API_USERNAME`, `API_PASSWORD`, `SCHEDULED_DATE` (`YYYY-MM-DD`) e `SCHEDULED_TIME` (`HH:mm`). Nunca grave credenciais no arquivo. O script gera dados frescos automaticamente, cria um arquivo de ambiente temporário e chama `npx newman`. O delay padrão é `REQUEST_DELAY=1` (Newman exige ≥ 1 ms); no modo SQS `REQUEST_DELAY=1` continua seguro pois a API apenas persiste e enfileira.
+
+Requisitos: Node 24, `npx` disponível no PATH. Para usar `newman` instalado globalmente em vez de `npx`, defina `NEWMAN_CMD=newman` antes de chamar o script.
 
 ## Gerar novamente os dados
 

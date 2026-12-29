@@ -26,9 +26,9 @@ func NewDispatchBatches(db *gorm.DB, concurrency int) *DispatchBatches {
 func (r *DispatchBatches) Prepare(ctx context.Context) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var candidate struct{ ID uint64 }
-		// One open batch per credential enforced by sms_dispatch_one_open_account_idx.
-		// Skip credentials that already have an open batch; oldest-served is prioritised.
-		if err := tx.Raw(`SELECT c.id FROM api_credentials c WHERE NOT EXISTS (SELECT 1 FROM sms_dispatch_batches b WHERE b.credential_id=c.id AND b.completed_at IS NULL) AND EXISTS (SELECT 1 FROM scheduled_sms s WHERE s.credential_id=c.id AND s.send_reference=FALSE AND s.dispatch_batch_id IS NULL AND s.due_at<=NOW() AND s.available_at<=NOW() AND (s.state='queued' OR (s.state='claimed' AND s.lease_until<NOW()))) ORDER BY COALESCE((SELECT MAX(h.created_at) FROM sms_dispatch_batches h WHERE h.credential_id=c.id),'epoch'::timestamptz),c.id LIMIT 1 FOR UPDATE OF c SKIP LOCKED`).Scan(&candidate).Error; err != nil {
+		// Allow up to r.concurrency open batches per credential so the pipeline can
+		// saturate the provider in parallel. Oldest-served credential is prioritised.
+		if err := tx.Raw(`SELECT c.id FROM api_credentials c WHERE (SELECT COUNT(*) FROM sms_dispatch_batches b WHERE b.credential_id=c.id AND b.completed_at IS NULL)<? AND EXISTS (SELECT 1 FROM scheduled_sms s WHERE s.credential_id=c.id AND s.send_reference=FALSE AND s.dispatch_batch_id IS NULL AND s.due_at<=NOW() AND s.available_at<=NOW() AND (s.state='queued' OR (s.state='claimed' AND s.lease_until<NOW()))) ORDER BY COALESCE((SELECT MAX(h.created_at) FROM sms_dispatch_batches h WHERE h.credential_id=c.id),'epoch'::timestamptz),c.id LIMIT 1 FOR UPDATE OF c SKIP LOCKED`, r.concurrency).Scan(&candidate).Error; err != nil {
 			return err
 		}
 		if candidate.ID == 0 {

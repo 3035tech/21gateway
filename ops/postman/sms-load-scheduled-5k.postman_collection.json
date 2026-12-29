@@ -1,0 +1,124 @@
+{
+  "info": {
+    "_postman_id": "10c8f288-71d7-4419-8c7b-355c67853146",
+    "name": "21 Mobile Gateway - 5k SMS agendados",
+    "description": "25 chamadas POST /v1/send, 200 SMS agendados por chamada. Configure data e horário no Environment. Somente sandbox.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://21gateway-back.3035service.com"
+    },
+    {
+      "key": "apiUsername",
+      "value": ""
+    },
+    {
+      "key": "apiPassword",
+      "value": "",
+      "type": "secret"
+    },
+    {
+      "key": "sandboxConfirmed",
+      "value": "false"
+    },
+    {
+      "key": "scheduledDate",
+      "value": ""
+    },
+    {
+      "key": "scheduledTime",
+      "value": ""
+    },
+    {
+      "key": "scheduledTimezone",
+      "value": "-03:00"
+    }
+  ],
+  "item": [
+    {
+      "name": "POST /v1/send - lote agendado de 200",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const baseUrl = pm.environment.get('baseUrl') || pm.variables.get('baseUrl');",
+              "const host = (baseUrl || '').split('://').pop().split('/')[0].split(':')[0];",
+              "if (pm.environment.get('sandboxConfirmed') !== 'true' || !['21gateway-back.3035service.com', 'localhost', '127.0.0.1'].includes(host)) { console.error('Skipped: confirme sandbox e use HML/localhost.'); pm.execution.skipRequest(); }",
+              "const date = pm.environment.get('scheduledDate');",
+              "const time = pm.environment.get('scheduledTime');",
+              "const timezone = pm.environment.get('scheduledTimezone') || '-03:00';",
+              "if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date || '') || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time || '') || !/^[+-](0\\d|1[0-4]):[0-5]\\d$/.test(timezone)) { console.error('Defina scheduledDate (YYYY-MM-DD), scheduledTime (HH:mm) e scheduledTimezone (+/-HH:MM) no Environment.'); pm.execution.skipRequest(); }",
+              "const scheduledMillis = Date.parse(date + 'T' + time + ':00' + timezone);",
+              "if (!Number.isFinite(scheduledMillis) || scheduledMillis <= Date.now()) { console.error('A data/hora agendada precisa ser válida e futura.'); pm.execution.skipRequest(); }",
+              "let body; try { body = JSON.parse(pm.iterationData.get('payload')); } catch (_) { console.error('Payload ausente ou inválido no data file.'); pm.execution.skipRequest(); }",
+              "for (const sms of body.sms) sms.scheduledDate = Math.floor(scheduledMillis / 1000);",
+              "pm.variables.set('payload', JSON.stringify(body));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let results = null; try { results = pm.response.json(); } catch (_) {}",
+              "const accepted = Array.isArray(results) && results.length === 200 && results.every(item => item.status === 'OK' && item.code === 5);",
+              "pm.test('HTTP 200 e 200 SMS agendados aceitos pela aplicação', function () { pm.response.to.have.status(200); pm.expect(accepted).to.eql(true); });",
+              "if (!accepted) { console.error('Execução parada. Reconcilie id_sms/estados antes de repetir.'); pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{apiUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{apiPassword}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{payload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/v1/send",
+          "protocol": "https",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "send"
+          ]
+        },
+        "description": "25 iterações, 200 SMS por chamada. Agendamento Unix em segundos é montado a cada request a partir das variáveis do Environment. Configure 1100 ms no Runner."
+      },
+      "response": []
+    }
+  ]
+}

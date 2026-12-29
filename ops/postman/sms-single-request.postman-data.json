@@ -1,0 +1,5 @@
+[
+  {
+    "payload": "{\"sms\":[{\"messageText\":\"Teste Postman sandbox - 1 SMS\",\"destination\":\"79955522480\",\"correlationId\":\"single-test-aa00f99c-9a20-4531-942f-526678025718\"}]}"
+  }
+]

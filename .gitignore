@@ -35,3 +35,6 @@
 *.dump.age
 *.agekey
 *.identity
+
+# Postman generated artifacts
+ops/postman.zip

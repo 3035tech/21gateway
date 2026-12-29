@@ -1,0 +1,112 @@
+{
+  "info": {
+    "_postman_id": "cfd3a155-0b63-4e68-a890-8b3f769f1c79",
+    "name": "21 Mobile Gateway - teste de 1 SMS",
+    "description": "Uma chamada POST /v1/send contendo exatamente um SMS. Use somente com credencial e ambiente sandbox da Zoug.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://21gateway-back.3035service.com"
+    },
+    {
+      "key": "apiUsername",
+      "value": ""
+    },
+    {
+      "key": "apiPassword",
+      "value": "",
+      "type": "secret"
+    },
+    {
+      "key": "sandboxConfirmed",
+      "value": "false"
+    },
+    {
+      "key": "payload",
+      "value": "{\"sms\":[{\"messageText\":\"Teste Postman sandbox - 1 SMS\",\"destination\":\"79955522480\",\"correlationId\":\"single-test-aa00f99c-9a20-4531-942f-526678025718\"}]}"
+    }
+  ],
+  "item": [
+    {
+      "name": "POST /v1/send - um SMS",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const baseUrl = pm.environment.get('baseUrl') || pm.variables.get('baseUrl');",
+              "const host = (baseUrl || '').split('://').pop().split('/')[0].split(':')[0];",
+              "if (pm.environment.get('sandboxConfirmed') !== 'true' || !['21gateway-back.3035service.com', 'localhost', '127.0.0.1'].includes(host)) { console.error('Skipped: confirme sandbox e use HML/localhost.'); pm.execution.skipRequest(); }",
+              "  console.error('Request skipped: confirme sandboxConfirmed=true e use HML/localhost.');",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let results = null; try { results = pm.response.json(); } catch (_) {}",
+              "const accepted = Array.isArray(results) && results.length === 1 && results[0].status === 'OK' && results[0].code === 5;",
+              "pm.test('HTTP 200 com um SMS aceito pela aplicação', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(accepted, 'Esperado exatamente um resultado OK/código 5').to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{apiUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{apiPassword}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{payload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/v1/send",
+          "protocol": "https",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "send"
+          ]
+        },
+        "description": "Carregue sms-single-request.postman-data.json como data file no Runner e execute uma iteração."
+      },
+      "response": []
+    }
+  ]
+}
