@@ -25,7 +25,7 @@ function readOptions(argv) {
     throw new Error(`--batch-size must be between 1 and ${MAX_BATCH_SIZE}; single mode requires 1`);
   }
   const suffix = mode === 'scheduled' ? '5k' : '10k';
-  const defaultOut = `ops/postman/sms-load-${mode}-${suffix}.postman-data.json`;
+  const defaultOut = `sms-load-${mode}-${suffix}.postman-data.json`;
   return { mode, records, batchSize, output: values.get('out') ?? defaultOut };
 }
 
@@ -59,6 +59,6 @@ function makeRows(records, batchSize) {
 
 const { mode, records, batchSize, output } = readOptions(process.argv.slice(2));
 const rows = makeRows(records, batchSize);
-const destination = resolve(output);
+const destination = resolve(import.meta.dirname, output);
 await writeFile(destination, `${JSON.stringify(rows)}\n`, { mode: 0o600 });
 process.stdout.write(`Generated ${records} SMS records as ${rows.length} Postman iterations (${mode}): ${destination}\n`);

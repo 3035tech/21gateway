@@ -161,16 +161,21 @@ func (s *SMSService) sendWithSchedules(ctx context.Context, credentialID uint64,
 			immediatePositions = append(immediatePositions, i)
 		}
 	}
-	allowed, err := s.allow(ctx, credentialID, len(immediate))
-	if err != nil {
-		return nil, apperrors.Wrap(apperrors.CodeServiceUnavailable, err)
-	}
-	if !allowed {
-		results := make([]dtos.LegacySendResult, len(messages))
-		for i, m := range messages {
-			results[i] = failure(m, apperrors.CodeRateLimited)
+	// Pure-scheduled batches don't hit the provider, so they must not consume the
+	// per-request rate budget — doing so would block subsequent scheduling requests
+	// within the same second without any actual provider calls being made.
+	if len(immediate) > 0 {
+		allowed, err := s.allow(ctx, credentialID, len(immediate))
+		if err != nil {
+			return nil, apperrors.Wrap(apperrors.CodeServiceUnavailable, err)
 		}
-		return results, nil
+		if !allowed {
+			results := make([]dtos.LegacySendResult, len(messages))
+			for i, m := range messages {
+				results[i] = failure(m, apperrors.CodeRateLimited)
+			}
+			return results, nil
+		}
 	}
 	// Queue before sending any immediate item. A queue failure cannot follow a live send.
 	queued, err := s.scheduler.Enqueue(ctx, credentialID, future)
