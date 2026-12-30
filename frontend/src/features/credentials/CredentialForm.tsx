@@ -308,7 +308,7 @@ export function CredentialForm({
       manualPassword: '',
       expiresAtText:
         credential?.expiresAt &&
-        new Date(credential.expiresAt).getTime() > Date.now()
+        new Date(credential.expiresAt) > new Date()
           ? toAppDateTimeInput(credential.expiresAt)
           : '',
       providerToken: '',
@@ -793,7 +793,7 @@ export function CredentialForm({
                     message={form.formState.errors.expiresAtText?.message}
                   />
                   {credential?.expiresAt &&
-                  new Date(credential.expiresAt).getTime() <= Date.now() ? (
+                  new Date(credential.expiresAt) <= new Date() ? (
                     <span className="text-xs font-normal leading-5 text-amber-600">
                       {t('credentials.expiredCleared')}
                     </span>
