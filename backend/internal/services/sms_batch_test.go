@@ -3,12 +3,14 @@ package services
 import (
 	"context"
 	"errors"
+	"strings"
+	"testing"
+	"time"
+
 	"github.com/21mobile/sms-gateway/internal/dtos"
 	apperrors "github.com/21mobile/sms-gateway/internal/errors"
 	"github.com/21mobile/sms-gateway/internal/models"
 	smsprovider "github.com/21mobile/sms-gateway/internal/providers/sms"
-	"strings"
-	"testing"
 )
 
 type batchMemory struct{ memoryAttempts }
@@ -90,6 +92,52 @@ func TestBatchUsesLatin1AndRecomputesEncodingAfterLengthRejection(t *testing.T) 
 		t.Fatalf("valid remainder was not sent with its own global encoding: request=%+v completed=%+v", provider.batchInput, repo.completed)
 	}
 }
+func TestScheduledDateGracePeriodSingleAndBatch(t *testing.T) {
+	pastIn24h := time.Now().Add(-time.Hour).Unix()
+	pastOver24h := time.Now().Add(-25 * time.Hour).Unix()
+
+	t.Run("single: past within 24h sends immediately", func(t *testing.T) {
+		repo := &memoryAttempts{}
+		provider := &stubProvider{enabled: true, response: smsprovider.SendResponse{MessageID: "550e8400-e29b-41d4-a716-446655440001"}}
+		input := validSMS()
+		input.ScheduledDate = &pastIn24h
+		results, err := NewSMSService(repo, provider).Send(context.Background(), 1, []dtos.LegacySMS{input})
+		if err != nil || results[0].Status != dtos.LegacyStatusOK || len(provider.inputs) != 1 {
+			t.Fatalf("past-within-24h not treated as immediate: result=%+v err=%v", results, err)
+		}
+	})
+	t.Run("single: past beyond 24h rejected per item", func(t *testing.T) {
+		repo := &memoryAttempts{}
+		provider := &stubProvider{enabled: true}
+		input := validSMS()
+		input.ScheduledDate = &pastOver24h
+		results, err := NewSMSService(repo, provider).Send(context.Background(), 1, []dtos.LegacySMS{input})
+		if err != nil || results[0].Message != dtos.LegacyInvalidRequest || len(provider.inputs) != 0 {
+			t.Fatalf("past-beyond-24h not rejected: result=%+v err=%v", results, err)
+		}
+	})
+	t.Run("batch: past within 24h item sends immediately", func(t *testing.T) {
+		repo := &batchMemory{}
+		provider := &batchStub{stubProvider: stubProvider{enabled: true}, outcomes: []smsprovider.BatchResult{{MessageID: "550e8400-e29b-41d4-a716-446655440002"}, {MessageID: "550e8400-e29b-41d4-a716-446655440003"}}}
+		m1, m2 := validSMS(), validSMS()
+		m1.ScheduledDate = &pastIn24h
+		results, err := NewSMSServiceWithLimiter(repo, provider, &countLimiter{allowed: true}).Send(context.Background(), 1, []dtos.LegacySMS{m1, m2})
+		if err != nil || results[0].Status != dtos.LegacyStatusOK || results[1].Status != dtos.LegacyStatusOK || provider.calls != 1 {
+			t.Fatalf("past-within-24h batch item not sent: result=%+v err=%v", results, err)
+		}
+	})
+	t.Run("batch: past beyond 24h item rejected per item", func(t *testing.T) {
+		repo := &batchMemory{}
+		provider := &batchStub{stubProvider: stubProvider{enabled: true}, outcomes: []smsprovider.BatchResult{{MessageID: "550e8400-e29b-41d4-a716-446655440004"}}}
+		m1, m2 := validSMS(), validSMS()
+		m1.ScheduledDate = &pastOver24h
+		results, err := NewSMSServiceWithLimiter(repo, provider, &countLimiter{allowed: true}).Send(context.Background(), 1, []dtos.LegacySMS{m1, m2})
+		if err != nil || results[0].Message != dtos.LegacyInvalidRequest || results[1].Status != dtos.LegacyStatusOK || provider.calls != 1 {
+			t.Fatalf("past-beyond-24h batch item not rejected: result=%+v err=%v", results, err)
+		}
+	})
+}
+
 func TestBatchFailureNeverRetriesAndPersistencePrecedesSend(t *testing.T) {
 	for _, failCreate := range []bool{true, false} {
 		repo := &batchMemory{}

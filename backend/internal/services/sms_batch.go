@@ -75,7 +75,6 @@ func (s *SMSService) sendBatch(ctx context.Context, credentialID uint64, message
 		} else if utf8.RuneCountInString(input.CorrelationID) > MaximumCorrelationCharacters {
 			code = apperrors.CodeInvalidRequest
 		}
-		// Keep the documented 11-digit contract for each item, including batches.
 		if !brazilLocalNumber.MatchString(input.Destination) {
 			code = apperrors.CodeInvalidDestination
 		}
