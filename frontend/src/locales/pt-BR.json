@@ -101,6 +101,7 @@
     "accepted": "Aceito",
     "rejected": "Rejeitado",
     "unknown": "Resultado incerto",
+    "cancelled": "Cancelado",
     "processing": "Processando",
     "delivered": "Entregue",
     "failed": "Falhou",
@@ -385,7 +386,19 @@
     "credentialId": "ID da credencial",
     "queueState": "Estado da fila",
     "from": "De",
-    "to": "Até"
+    "to": "Até",
+    "tabGroups": "Por lote",
+    "tabIndividual": "Individual",
+    "groupsCaption": "Grupos de agendamento",
+    "tableDate": "Data agendada",
+    "tableTotal": "Total",
+    "tableQueued": "Na fila",
+    "cancelGroup": "Cancelar lote",
+    "cancelGroupConfirmTitle": "Cancelar agendamento",
+    "cancelGroupConfirmMessage": "Cancelar {{count}} SMS agendados para {{company}} em {{date}}? Esta ação não pode ser desfeita.",
+    "cancelGroupSuccess": "{{count}} SMS cancelados com sucesso.",
+    "cancelGroupConflict": "Alguns itens deste lote já foram processados. O lote só pode ser cancelado enquanto todos os itens estiverem na fila.",
+    "cancelGroupNotFound": "Nenhum agendamento encontrado para esta data e empresa."
   },
   "audit": {
     "tableResourceId": "ID recurso",

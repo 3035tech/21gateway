@@ -9,6 +9,7 @@ import (
 	"github.com/21mobile/sms-gateway/internal/dtos"
 	apperrors "github.com/21mobile/sms-gateway/internal/errors"
 	"github.com/21mobile/sms-gateway/internal/models"
+	"github.com/21mobile/sms-gateway/internal/security"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -69,6 +70,92 @@ func (r *ScheduledSMS) List(ctx context.Context, q dtos.ScheduledListQuery, from
 		Offset((q.Page - 1) * q.PageSize).Limit(q.PageSize).Scan(&page.Items).Error
 	return page, err
 }
+type scheduleGroupRow struct {
+	DueDate        string    `gorm:"column:due_date"`
+	CompanyID      *uint64   `gorm:"column:company_id"`
+	CompanyName    string    `gorm:"column:company_name"`
+	Total          int64     `gorm:"column:total"`
+	QueuedCount    int64     `gorm:"column:queued_count"`
+	CanCancel      bool      `gorm:"column:can_cancel"`
+	FirstCreatedAt time.Time `gorm:"column:first_created_at"`
+}
+
+func (r *ScheduledSMS) ListGroups(ctx context.Context, q dtos.ScheduleGroupListQuery) (dtos.Page[dtos.ScheduleGroupView], error) {
+	page := dtos.Page[dtos.ScheduleGroupView]{Items: []dtos.ScheduleGroupView{}, Page: q.Page, PageSize: q.PageSize}
+	if err := validatePage(dtos.ListQuery{Page: q.Page, PageSize: q.PageSize}); err != nil {
+		return page, err
+	}
+	scope := security.Scope(ctx)
+	cond := "a.scheduled_at IS NOT NULL AND s.state != 'cancelled'"
+	args := []any{}
+	if scope.Restricted {
+		if len(scope.IDs) == 0 {
+			return page, nil
+		}
+		cond += " AND a.company_id IN ?"
+		args = append(args, scope.IDs)
+	}
+	if q.CompanyID != 0 {
+		cond += " AND a.company_id = ?"
+		args = append(args, q.CompanyID)
+	}
+	var total int64
+	countSQL := `SELECT COUNT(*) FROM (SELECT 1 FROM scheduled_sms s JOIN sms_attempts a ON a.id=s.attempt_id WHERE ` + cond + ` GROUP BY (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date, a.company_id) AS g`
+	if err := r.db.WithContext(ctx).Raw(countSQL, args...).Scan(&total).Error; err != nil {
+		return page, err
+	}
+	page.Total = total
+	dataSQL := `SELECT (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date::text AS due_date, a.company_id, COALESCE(c.name,'') AS company_name, COUNT(*) AS total, COUNT(*) FILTER (WHERE s.state='queued') AS queued_count, BOOL_AND(s.state='queued') AS can_cancel, MIN(s.created_at) AS first_created_at FROM scheduled_sms s JOIN sms_attempts a ON a.id=s.attempt_id LEFT JOIN companies c ON c.id=a.company_id WHERE ` + cond + ` GROUP BY (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date, a.company_id, c.name ORDER BY 1 DESC, 3 ASC LIMIT ? OFFSET ?`
+	dataArgs := append(append([]any{}, args...), q.PageSize, (q.Page-1)*q.PageSize)
+	var rows []scheduleGroupRow
+	if err := r.db.WithContext(ctx).Raw(dataSQL, dataArgs...).Scan(&rows).Error; err != nil {
+		return page, err
+	}
+	page.Items = make([]dtos.ScheduleGroupView, len(rows))
+	for i, row := range rows {
+		page.Items[i] = dtos.ScheduleGroupView{
+			DueDate:        row.DueDate,
+			CompanyID:      row.CompanyID,
+			CompanyName:    row.CompanyName,
+			Total:          row.Total,
+			QueuedCount:    row.QueuedCount,
+			CanCancel:      row.CanCancel,
+			FirstCreatedAt: row.FirstCreatedAt,
+		}
+	}
+	return page, nil
+}
+
+func (r *ScheduledSMS) CancelGroup(ctx context.Context, companyID uint64, dueDate string) (int64, error) {
+	if err := requireCompany(ctx, companyID); err != nil {
+		return 0, err
+	}
+	var cancelled int64
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		type check struct {
+			NonQueued int64 `gorm:"column:non_queued"`
+			Total     int64 `gorm:"column:total"`
+		}
+		var c check
+		if err := tx.Raw(`SELECT COUNT(*) FILTER (WHERE s.state!='queued') AS non_queued, COUNT(*) AS total FROM scheduled_sms s JOIN sms_attempts a ON a.id=s.attempt_id WHERE a.company_id=? AND (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date=?::date AND a.scheduled_at IS NOT NULL AND s.state!='cancelled' FOR UPDATE OF scheduled_sms`, companyID, dueDate).Scan(&c).Error; err != nil {
+			return err
+		}
+		if c.Total == 0 {
+			return apperrors.Wrap(apperrors.CodeNotFound, nil)
+		}
+		if c.NonQueued > 0 {
+			return apperrors.Wrap(apperrors.CodeConflict, nil)
+		}
+		result := tx.Exec(`UPDATE scheduled_sms s SET state='cancelled', encrypted_message='', updated_at=NOW() FROM sms_attempts a WHERE a.id=s.attempt_id AND a.company_id=? AND (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date=?::date AND a.scheduled_at IS NOT NULL AND s.state='queued'`, companyID, dueDate)
+		if result.Error != nil {
+			return result.Error
+		}
+		cancelled = result.RowsAffected
+		return nil
+	})
+	return cancelled, err
+}
+
 func (r *ScheduledSMS) Enqueue(ctx context.Context, jobs []models.ScheduledSMS) ([]models.ScheduledSMS, error) {
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		attempts := make([]models.SMSAttempt, len(jobs))

@@ -14,6 +14,7 @@ const (
 	ScheduleDone        ScheduleState = "done"
 	ScheduleFailed      ScheduleState = "failed"
 	ScheduleUnknown     ScheduleState = "unknown"
+	ScheduleCancelled   ScheduleState = "cancelled"
 )
 const ScheduledBatchSize = 200
 const ScheduleLease = 30 * time.Second

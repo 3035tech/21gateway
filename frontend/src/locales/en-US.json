@@ -101,6 +101,7 @@
     "accepted": "Accepted",
     "rejected": "Rejected",
     "unknown": "Uncertain result",
+    "cancelled": "Cancelled",
     "processing": "Processing",
     "delivered": "Delivered",
     "failed": "Failed",
@@ -385,7 +386,19 @@
     "credentialId": "Credential ID",
     "queueState": "Queue state",
     "from": "From",
-    "to": "To"
+    "to": "To",
+    "tabGroups": "By batch",
+    "tabIndividual": "Individual",
+    "groupsCaption": "Schedule groups",
+    "tableDate": "Scheduled date",
+    "tableTotal": "Total",
+    "tableQueued": "Queued",
+    "cancelGroup": "Cancel batch",
+    "cancelGroupConfirmTitle": "Cancel schedule",
+    "cancelGroupConfirmMessage": "Cancel {{count}} SMS scheduled for {{company}} on {{date}}? This cannot be undone.",
+    "cancelGroupSuccess": "{{count}} SMS cancelled successfully.",
+    "cancelGroupConflict": "Some items in this batch have already been processed. The batch can only be cancelled while all items are still queued.",
+    "cancelGroupNotFound": "No scheduled messages found for this date and company."
   },
   "audit": {
     "tableResourceId": "Resource ID",

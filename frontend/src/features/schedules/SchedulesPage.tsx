@@ -1,21 +1,78 @@
 import { useState } from 'react'
+import { isAxiosError } from 'axios'
 import { useCompanyView } from '../companies/CompanyViewContext'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../components/data-table/DataTable'
 import { useListState } from '../../components/data-table/useListState'
 import { DateCell } from '../../components/admin/DateCell'
 import { TableIconButton } from '../../components/admin/TableIconAction'
-import { Eye, RotateCcw } from 'lucide-react'
+import { Eye, RotateCcw, Layers, List, Trash2 } from 'lucide-react'
 import { StatusBadge } from '../../components/admin/StatusBadge'
 import { errorMessage } from '../../lib/admin'
-import { listSchedules, scheduleStates } from './api'
-import type { Schedule, ScheduleListParams } from './api'
+import { useFeedback } from '../../components/admin/feedbackContext'
+import { Confirmation } from '../../components/admin/Confirmation'
+import {
+  listSchedules,
+  listScheduleGroups,
+  cancelScheduleGroup,
+  scheduleStates,
+} from './api'
+import type { Schedule, ScheduleGroup, ScheduleListParams } from './api'
 import { useTranslation } from 'react-i18next'
 import { RecordDetailsDialog } from '../../components/admin/RecordDetailsDialog'
 import { AppSelect } from '../../components/admin/AppSelect'
+import { PageTabs, PageTabPanel } from '../../components/admin/PageTabs'
 import { useLocation } from 'react-router-dom'
 import { fromAppDateTimeInput } from '../../lib/timezone'
+
+function scheduleGroupColumns(
+  t: (key: string, opts?: Record<string, unknown>) => string,
+  onCancel: (row: ScheduleGroup) => void,
+): ColumnDef<ScheduleGroup>[] {
+  return [
+    {
+      accessorKey: 'dueDate',
+      header: t('schedules.tableDate'),
+      meta: { compact: true },
+    },
+    {
+      accessorKey: 'companyName',
+      header: t('common.client'),
+      cell: ({ row }) => row.original.companyName || t('common.noCompany'),
+    },
+    {
+      accessorKey: 'total',
+      header: t('schedules.tableTotal'),
+      meta: { compact: true, centered: true },
+    },
+    {
+      accessorKey: 'queuedCount',
+      header: t('schedules.tableQueued'),
+      meta: { compact: true, centered: true },
+    },
+    {
+      accessorKey: 'firstCreatedAt',
+      header: t('schedules.tableRequestedAt'),
+      meta: { compact: true },
+      cell: ({ row }) => <DateCell value={row.original.firstCreatedAt} />,
+    },
+    {
+      id: 'actions',
+      header: t('common.actions'),
+      enableSorting: false,
+      cell: ({ row }) =>
+        row.original.canCancel ? (
+          <TableIconButton
+            icon={Trash2}
+            label={t('schedules.cancelGroup')}
+            onClick={() => onCancel(row.original)}
+            danger
+          />
+        ) : null,
+    },
+  ]
+}
 
 function scheduleColumns(
   t: (key: string) => string,
@@ -94,7 +151,127 @@ function utc(value: string) {
   return fromAppDateTimeInput(value)?.toISOString()
 }
 
-export function SchedulesPage() {
+function GroupsTab() {
+  const { t } = useTranslation()
+  const selectedCompanyId = useCompanyView()
+  const feedback = useFeedback()
+  const queryClient = useQueryClient()
+  const [companyId, setCompanyId] = useState('')
+  const [confirmTarget, setConfirmTarget] = useState<ScheduleGroup | null>(null)
+
+  const table = useListState([{ id: 'firstCreatedAt', desc: true }], '')
+  const params = {
+    page: table.pagination.pageIndex + 1,
+    pageSize: table.pagination.pageSize,
+    companyId: selectedCompanyId ?? (companyId ? Number(companyId) : undefined),
+  }
+
+  const query = useQuery({
+    queryKey: ['admin', 'schedules', 'groups', params],
+    queryFn: ({ signal }) => listScheduleGroups(params, signal),
+  })
+
+  const mutation = useMutation({
+    mutationFn: ({
+      companyId: cid,
+      dueDate,
+    }: {
+      companyId: number
+      dueDate: string
+    }) => cancelScheduleGroup(cid, dueDate),
+    onSuccess: (data) => {
+      setConfirmTarget(null)
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'schedules'] })
+      feedback.success(
+        t('schedules.cancelGroupSuccess', { count: data.cancelled }),
+      )
+    },
+    onError: (error) => {
+      setConfirmTarget(null)
+      if (isAxiosError(error)) {
+        const code = error.response?.data?.code as string | undefined
+        if (code === 'CONFLICT') {
+          feedback.error(t('schedules.cancelGroupConflict'))
+          return
+        }
+        if (code === 'NOT_FOUND') {
+          feedback.error(t('schedules.cancelGroupNotFound'))
+          return
+        }
+      }
+      feedback.error(errorMessage(error))
+    },
+  })
+
+  const columns = scheduleGroupColumns(t, setConfirmTarget)
+
+  const resetPage = () =>
+    table.onPaginationChange({ ...table.pagination, pageIndex: 0 })
+
+  return (
+    <>
+      <DataTable
+        {...table}
+        caption={t('schedules.groupsCaption')}
+        wide
+        columns={columns}
+        data={query.data?.items ?? []}
+        total={query.data?.total ?? 0}
+        getRowId={(row) => `${String(row.companyId)}-${row.dueDate}`}
+        isLoading={query.isPending}
+        error={query.isError ? errorMessage(query.error) : undefined}
+        filters={
+          !selectedCompanyId ? (
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              {t('common.companyId')}
+              <input
+                className="form-control w-28"
+                type="number"
+                min={1}
+                value={companyId}
+                onChange={(event) => {
+                  setCompanyId(event.target.value)
+                  resetPage()
+                }}
+              />
+            </label>
+          ) : undefined
+        }
+      />
+      {query.isError ? (
+        <button
+          className="button-secondary mt-4"
+          onClick={() => void query.refetch()}
+        >
+          <RotateCcw size={17} aria-hidden="true" />
+          {t('common.retry')}
+        </button>
+      ) : null}
+      {confirmTarget ? (
+        <Confirmation
+          title={t('schedules.cancelGroupConfirmTitle')}
+          description={t('schedules.cancelGroupConfirmMessage', {
+            count: confirmTarget.total,
+            company:
+              confirmTarget.companyName || String(confirmTarget.companyId),
+            date: confirmTarget.dueDate,
+          })}
+          pending={mutation.isPending}
+          error={null}
+          onConfirm={() =>
+            mutation.mutate({
+              companyId: confirmTarget.companyId ?? 0,
+              dueDate: confirmTarget.dueDate,
+            })
+          }
+          onClose={() => setConfirmTarget(null)}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function IndividualTab() {
   const { t } = useTranslation()
   const location = useLocation()
   const selectedCompanyId = useCompanyView()
@@ -131,17 +308,9 @@ export function SchedulesPage() {
   })
   const resetPage = () =>
     table.onPaginationChange({ ...table.pagination, pageIndex: 0 })
+
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        {t('nav.schedules')}
-      </h1>
-      <p className="mb-2 mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-        {t('schedules.description')}
-      </p>
-      <p className="mb-6 text-xs text-slate-500">
-        {t('schedules.timezoneHint')}
-      </p>
       {invalidRange ? (
         <p role="alert" className="mb-4 text-sm text-rose-700">
           {t('schedules.invalidRange')}
@@ -285,6 +454,55 @@ export function SchedulesPage() {
           {t('common.retry')}
         </button>
       ) : null}
+    </>
+  )
+}
+
+export function SchedulesPage() {
+  const { t } = useTranslation()
+  const [activeTab, setActiveTab] = useState<'groups' | 'individual'>('groups')
+
+  return (
+    <>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+        {t('nav.schedules')}
+      </h1>
+      <p className="mb-2 mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+        {t('schedules.description')}
+      </p>
+      <p className="mb-6 text-xs text-slate-500">{t('schedules.timezoneHint')}</p>
+
+      <PageTabs
+        idPrefix="schedules"
+        label={t('nav.schedules')}
+        tabs={[
+          { id: 'groups' as const, label: t('schedules.tabGroups'), icon: Layers },
+          {
+            id: 'individual' as const,
+            label: t('schedules.tabIndividual'),
+            icon: List,
+          },
+        ]}
+        active={activeTab}
+        onChange={setActiveTab}
+      />
+
+      <div className="mt-6">
+        <PageTabPanel
+          idPrefix="schedules"
+          tab="groups"
+          active={activeTab === 'groups'}
+        >
+          <GroupsTab />
+        </PageTabPanel>
+        <PageTabPanel
+          idPrefix="schedules"
+          tab="individual"
+          active={activeTab === 'individual'}
+        >
+          <IndividualTab />
+        </PageTabPanel>
+      </div>
     </>
   )
 }
