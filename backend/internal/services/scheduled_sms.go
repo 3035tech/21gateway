@@ -15,6 +15,7 @@ import (
 )
 
 const maximumScheduleTimestamp int64 = 253402300799
+const pastGraceSeconds int64 = 24 * 60 * 60 // timestamps up to 24 h in the past are treated as immediate
 
 type ScheduleAcceptor interface {
 	Enqueue(context.Context, uint64, []dtos.LegacySMS) ([]dtos.LegacySendResult, error)
@@ -55,7 +56,8 @@ func (s *ScheduledSMSService) enqueue(ctx context.Context, credentialID uint64, 
 		code := apperrors.CodeNone
 		reason := ""
 		if input.ScheduledDate != nil && *input.ScheduledDate != 0 {
-			if *input.ScheduledDate <= now.Unix() || *input.ScheduledDate > maximumScheduleTimestamp {
+			ts := *input.ScheduledDate
+			if ts < now.Unix()-pastGraceSeconds || ts > maximumScheduleTimestamp {
 				code = apperrors.CodeInvalidRequest
 				reason = "scheduled_date_out_of_range"
 			}
@@ -95,10 +97,11 @@ func (s *ScheduledSMSService) enqueue(ctx context.Context, credentialID uint64, 
 		}
 		due := now
 		var scheduledAt *time.Time
-		if input.ScheduledDate != nil && *input.ScheduledDate != 0 {
+		if input.ScheduledDate != nil && *input.ScheduledDate != 0 && *input.ScheduledDate > now.Unix() {
 			due = time.Unix(*input.ScheduledDate, 0).UTC()
 			scheduledAt = &due
 		}
+		// past within 24 h → due = now, scheduledAt = nil → immediate dispatch
 		attempt := models.SMSAttempt{CredentialID: credentialID, Destination: brazilCountryCode + input.Destination, CorrelationID: input.CorrelationID, Encoding: encoding, State: models.SubmissionPending, ScheduledAt: scheduledAt}
 		if credential, ok := CredentialFromContext(ctx); ok && credential.ID == credentialID {
 			attempt.CompanyID = credential.CompanyID

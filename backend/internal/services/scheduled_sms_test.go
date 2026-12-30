@@ -157,7 +157,7 @@ func TestScheduledMixedRequestPreservesOrderAndQueueFailureDoesNotSend(t *testin
 	}
 }
 func TestScheduledAdmissionRejectsPastInvalidDateAndPhone(t *testing.T) {
-	for _, change := range []func(*dtos.LegacySMS){func(m *dtos.LegacySMS) { at := time.Now().Add(-time.Hour).Unix(); m.ScheduledDate = &at }, func(m *dtos.LegacySMS) { at := maximumScheduleTimestamp + 1; m.ScheduledDate = &at }, func(m *dtos.LegacySMS) { m.Destination = "1199999999" }} {
+	for _, change := range []func(*dtos.LegacySMS){func(m *dtos.LegacySMS) { at := time.Now().Add(-25 * time.Hour).Unix(); m.ScheduledDate = &at }, func(m *dtos.LegacySMS) { at := maximumScheduleTimestamp + 1; m.ScheduledDate = &at }, func(m *dtos.LegacySMS) { m.Destination = "1199999999" }} {
 		repo := &scheduleMemory{}
 		m := futureSMS()
 		change(&m)
@@ -165,6 +165,20 @@ func TestScheduledAdmissionRejectsPastInvalidDateAndPhone(t *testing.T) {
 		if err != nil || result[0].Status != dtos.LegacyStatusNOK || len(repo.jobs) != 0 {
 			t.Fatal("invalid schedule persisted", err)
 		}
+	}
+}
+
+func TestPastWithin24hTreatedAsImmediateInQueue(t *testing.T) {
+	repo := &scheduleMemory{}
+	input := validSMS()
+	at := time.Now().Add(-time.Hour).Unix() // 1 hour ago — within grace window
+	input.ScheduledDate = &at
+	result, err := NewScheduledSMSService(repo, scheduledVault(t)).EnqueueAll(context.Background(), 7, []dtos.LegacySMS{input})
+	if err != nil || len(result) != 1 || result[0].Code != dtos.LegacyCodeAccepted || len(repo.jobs) != 1 {
+		t.Fatalf("past-within-24h not treated as immediate: result=%+v err=%v", result, err)
+	}
+	if repo.jobs[0].Attempt.ScheduledAt != nil {
+		t.Fatal("past-within-24h should dispatch immediately, not schedule")
 	}
 }
 
@@ -185,7 +199,7 @@ func TestQueuedSendLogsInvalidScheduleReasonWithoutMessageContent(t *testing.T) 
 	t.Cleanup(func() { slog.SetDefault(previous) })
 	input := validSMS()
 	input.MessageText = "private message text"
-	date := time.Now().Add(-time.Minute).Unix()
+	date := time.Now().Add(-25 * time.Hour).Unix() // beyond 24h grace window → rejected
 	input.ScheduledDate = &date
 	repo := &scheduleMemory{}
 	result, err := NewScheduledSMSService(repo, scheduledVault(t)).EnqueueAll(context.Background(), 7, []dtos.LegacySMS{input})

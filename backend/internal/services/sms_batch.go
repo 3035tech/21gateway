@@ -3,13 +3,15 @@ package services
 import (
 	"context"
 	"errors"
+	"log/slog"
+	"strconv"
+	"time"
+	"unicode/utf8"
+
 	"github.com/21mobile/sms-gateway/internal/dtos"
 	apperrors "github.com/21mobile/sms-gateway/internal/errors"
 	"github.com/21mobile/sms-gateway/internal/models"
 	smsprovider "github.com/21mobile/sms-gateway/internal/providers/sms"
-	"log/slog"
-	"strconv"
-	"unicode/utf8"
 )
 
 type BatchProvider interface {
@@ -55,13 +57,20 @@ func (s *SMSService) sendBatch(ctx context.Context, credentialID uint64, message
 	attempts := make([]*models.SMSAttempt, 0, len(messages))
 	positions := make([]int, 0, len(messages))
 	eligible := make([]bool, len(messages))
+	now := time.Now().Unix()
 	for i, input := range messages {
 		code := apperrors.CodeNone
 		normalized, normalizationCode := prepareSMSText(input.MessageText)
-		// Rules not representable by the supplier must be rejected locally, never silently sent immediately.
 		if input.ScheduledDate != nil && *input.ScheduledDate != 0 {
-			code = apperrors.CodeScheduleUnsupported
-		} else if normalizationCode != apperrors.CodeNone {
+			ts := *input.ScheduledDate
+			if ts > now {
+				code = apperrors.CodeScheduleUnsupported
+			} else if ts < now-pastGraceSeconds {
+				code = apperrors.CodeInvalidRequest
+			}
+			// past within 24 h → treat as immediate
+		}
+		if code == apperrors.CodeNone && normalizationCode != apperrors.CodeNone {
 			code = apperrors.CodeInvalidMessage
 		} else if utf8.RuneCountInString(input.CorrelationID) > MaximumCorrelationCharacters {
 			code = apperrors.CodeInvalidRequest

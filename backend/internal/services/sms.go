@@ -123,8 +123,9 @@ func (s *SMSService) Send(ctx context.Context, credentialID uint64, messages []d
 		return []dtos.LegacySendResult{failure(dtos.LegacySMS{}, apperrors.CodeInvalidRequest)}, nil
 	}
 	if s.scheduler != nil {
+		now := time.Now().Unix()
 		for _, m := range messages {
-			if m.ScheduledDate != nil && *m.ScheduledDate != 0 {
+			if m.ScheduledDate != nil && *m.ScheduledDate != 0 && *m.ScheduledDate > now {
 				return s.sendWithSchedules(ctx, credentialID, messages)
 			}
 		}
@@ -245,7 +246,15 @@ func validateMessage(input dtos.LegacySMS) apperrors.Code {
 		return apperrors.CodeInvalidRequest
 	}
 	if input.ScheduledDate != nil && *input.ScheduledDate != 0 {
-		return apperrors.CodeScheduleUnsupported
+		ts := *input.ScheduledDate
+		now := time.Now().Unix()
+		if ts > now {
+			return apperrors.CodeScheduleUnsupported
+		}
+		if ts < now-pastGraceSeconds {
+			return apperrors.CodeInvalidRequest
+		}
+		// past within 24 h → treat as immediate
 	}
 	return apperrors.CodeNone
 }
