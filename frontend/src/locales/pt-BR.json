@@ -592,6 +592,7 @@
     "manualPasswordHint": "Use pelo menos 15 caracteres. A senha não será exibida após salvar.",
     "expiresAt": "Válida até",
     "expiryHint": "Opcional. Sem data, a credencial não expira. Horário no fuso de São Paulo (horário de Brasília).",
+    "expiredCleared": "A validade anterior já venceu e foi removida. Defina uma nova data ou deixe em branco.",
     "noExpiry": "Sem validade definida",
     "usernameTitle": "Guarde o novo usuário",
     "usernameHint": "O usuário gerado está pronto. Informe-o ao cliente com a senha definida manualmente.",

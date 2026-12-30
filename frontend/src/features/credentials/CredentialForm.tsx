@@ -306,7 +306,11 @@ export function CredentialForm({
       preserveLegacyPassword: false,
       legacyPassword: '',
       manualPassword: '',
-      expiresAtText: toAppDateTimeInput(credential?.expiresAt),
+      expiresAtText:
+        credential?.expiresAt &&
+        new Date(credential.expiresAt).getTime() > Date.now()
+          ? toAppDateTimeInput(credential.expiresAt)
+          : '',
       providerToken: '',
       clearProviderToken: false,
       whitelistEnabled: credential?.whitelistEnabled ?? false,
@@ -788,9 +792,16 @@ export function CredentialForm({
                   <FieldError
                     message={form.formState.errors.expiresAtText?.message}
                   />
-                  <span className="text-xs font-normal leading-5 text-slate-500">
-                    {t('credentials.expiryHint')}
-                  </span>
+                  {credential?.expiresAt &&
+                  new Date(credential.expiresAt).getTime() <= Date.now() ? (
+                    <span className="text-xs font-normal leading-5 text-amber-600">
+                      {t('credentials.expiredCleared')}
+                    </span>
+                  ) : (
+                    <span className="text-xs font-normal leading-5 text-slate-500">
+                      {t('credentials.expiryHint')}
+                    </span>
+                  )}
                 </label>
               </div>
               <details

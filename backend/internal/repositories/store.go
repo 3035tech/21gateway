@@ -44,7 +44,10 @@ func searchTerm(search string) string {
 	return "%" + strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(search) + "%"
 }
 func validatePage(q dtos.ListQuery) error {
-	if q.Page < 1 || q.PageSize < 1 || q.PageSize > 100 || (q.Direction != dtos.SortAscending && q.Direction != dtos.SortDescending) {
+	if q.Page < 1 || q.PageSize < 1 || q.PageSize > 100 {
+		return apperrors.Wrap(apperrors.CodeInvalidRequest, nil)
+	}
+	if q.Direction != "" && q.Direction != dtos.SortAscending && q.Direction != dtos.SortDescending {
 		return apperrors.Wrap(apperrors.CodeInvalidRequest, nil)
 	}
 	return nil
