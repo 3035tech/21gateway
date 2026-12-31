@@ -120,7 +120,7 @@ func TestPostgresCancelGroupCancelsQueuedAndFailed(t *testing.T) {
 		t.Fatal(err)
 	}
 	repo := repositories.NewScheduledSMS(db)
-	if _, err := NewScheduledSMSService(repo, scheduledVault(t)).Enqueue(ctx, credential.ID, []dtos.LegacySMS{futureSMS(), futureSMS()}); err != nil {
+	if _, err := NewScheduledSMSService(repo, scheduledVault(t)).Enqueue(WithCredential(ctx, credential), credential.ID, []dtos.LegacySMS{futureSMS(), futureSMS()}); err != nil {
 		t.Fatal(err)
 	}
 	// Flip one to failed to test a mixed queued+failed group.
