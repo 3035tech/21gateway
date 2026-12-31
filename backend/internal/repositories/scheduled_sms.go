@@ -139,7 +139,8 @@ func (r *ScheduledSMS) CancelGroup(ctx context.Context, companyID uint64, dueDat
 			Cancellable int64 `gorm:"column:cancellable"`
 		}
 		var c check
-		if err := tx.Raw(`SELECT COUNT(*) FILTER (WHERE s.state='dispatching') AS dispatching, COUNT(*) FILTER (WHERE s.state IN ('queued','failed')) AS cancellable FROM scheduled_sms s JOIN sms_attempts a ON a.id=s.attempt_id WHERE a.company_id=? AND (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date=?::date AND a.scheduled_at IS NOT NULL AND s.state!='cancelled' FOR UPDATE OF scheduled_sms`, companyID, dueDate).Scan(&c).Error; err != nil {
+		// Lock rows first in a CTE, then aggregate — FOR UPDATE with aggregate functions is rejected by PostgreSQL.
+		if err := tx.Raw(`WITH locked AS (SELECT s.state FROM scheduled_sms s JOIN sms_attempts a ON a.id=s.attempt_id WHERE a.company_id=? AND (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date=?::date AND a.scheduled_at IS NOT NULL AND s.state!='cancelled' FOR UPDATE OF s) SELECT COUNT(*) FILTER (WHERE state='dispatching') AS dispatching, COUNT(*) FILTER (WHERE state IN ('queued','failed')) AS cancellable FROM locked`, companyID, dueDate).Scan(&c).Error; err != nil {
 			return err
 		}
 		if c.Cancellable == 0 && c.Dispatching == 0 {
