@@ -35,6 +35,7 @@ export const scheduleGroupSchema = z.object({
   companyName: z.string(),
   total: z.number(),
   queuedCount: z.number(),
+  failedCount: z.number(),
   canCancel: z.boolean(),
   firstCreatedAt: z.string(),
 })

@@ -393,12 +393,13 @@
     "tableDate": "Data agendada",
     "tableTotal": "Total",
     "tableQueued": "Na fila",
+    "tableFailed": "Falhou",
     "cancelGroup": "Cancelar lote",
     "cancelGroupConfirmTitle": "Cancelar agendamento",
-    "cancelGroupConfirmMessage": "Cancelar {{count}} SMS agendados para {{company}} em {{date}}? Esta ação não pode ser desfeita.",
+    "cancelGroupConfirmMessage": "Cancelar os SMS pendentes e com falha agendados para {{company}} em {{date}}? Esta ação não pode ser desfeita.",
     "cancelGroupSuccess": "{{count}} SMS cancelados com sucesso.",
-    "cancelGroupConflict": "Alguns itens deste lote já foram processados. O lote só pode ser cancelado enquanto todos os itens estiverem na fila.",
-    "cancelGroupNotFound": "Nenhum agendamento encontrado para esta data e empresa."
+    "cancelGroupConflict": "Há itens sendo processados neste momento. Aguarde o término e tente novamente.",
+    "cancelGroupNotFound": "Nenhum agendamento pendente encontrado para esta data e empresa."
   },
   "audit": {
     "tableResourceId": "ID recurso",

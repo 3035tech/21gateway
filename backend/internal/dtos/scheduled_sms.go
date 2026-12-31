@@ -44,13 +44,14 @@ type ScheduleGroupListQuery struct {
 }
 
 type ScheduleGroupView struct {
-	DueDate        string     `json:"dueDate"`
-	CompanyID      *uint64    `json:"companyId"`
-	CompanyName    string     `json:"companyName"`
-	Total          int64      `json:"total"`
-	QueuedCount    int64      `json:"queuedCount"`
-	CanCancel      bool       `json:"canCancel"`
-	FirstCreatedAt time.Time  `json:"firstCreatedAt"`
+	DueDate        string    `json:"dueDate"`
+	CompanyID      *uint64   `json:"companyId"`
+	CompanyName    string    `json:"companyName"`
+	Total          int64     `json:"total"`
+	QueuedCount    int64     `json:"queuedCount"`
+	FailedCount    int64     `json:"failedCount"`
+	CanCancel      bool      `json:"canCancel"`
+	FirstCreatedAt time.Time `json:"firstCreatedAt"`
 }
 
 type ScheduleGroupsOutput struct{ Body Page[ScheduleGroupView] }

@@ -52,6 +52,19 @@ function scheduleGroupColumns(
       meta: { compact: true, centered: true },
     },
     {
+      accessorKey: 'failedCount',
+      header: t('schedules.tableFailed'),
+      meta: { compact: true, centered: true },
+      cell: ({ row }) =>
+        row.original.failedCount > 0 ? (
+          <span className="font-medium text-red-600">
+            {row.original.failedCount}
+          </span>
+        ) : (
+          <span className="text-slate-400">0</span>
+        ),
+    },
+    {
       accessorKey: 'firstCreatedAt',
       header: t('schedules.tableRequestedAt'),
       meta: { compact: true },

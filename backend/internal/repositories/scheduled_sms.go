@@ -76,6 +76,7 @@ type scheduleGroupRow struct {
 	CompanyName    string    `gorm:"column:company_name"`
 	Total          int64     `gorm:"column:total"`
 	QueuedCount    int64     `gorm:"column:queued_count"`
+	FailedCount    int64     `gorm:"column:failed_count"`
 	CanCancel      bool      `gorm:"column:can_cancel"`
 	FirstCreatedAt time.Time `gorm:"column:first_created_at"`
 }
@@ -105,7 +106,7 @@ func (r *ScheduledSMS) ListGroups(ctx context.Context, q dtos.ScheduleGroupListQ
 		return page, err
 	}
 	page.Total = total
-	dataSQL := `SELECT (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date::text AS due_date, a.company_id, COALESCE(c.name,'') AS company_name, COUNT(*) AS total, COUNT(*) FILTER (WHERE s.state='queued') AS queued_count, BOOL_AND(s.state='queued') AS can_cancel, MIN(s.created_at) AS first_created_at FROM scheduled_sms s JOIN sms_attempts a ON a.id=s.attempt_id LEFT JOIN companies c ON c.id=a.company_id WHERE ` + cond + ` GROUP BY (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date, a.company_id, c.name ORDER BY 1 DESC, 3 ASC LIMIT ? OFFSET ?`
+	dataSQL := `SELECT (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date::text AS due_date, a.company_id, COALESCE(c.name,'') AS company_name, COUNT(*) AS total, COUNT(*) FILTER (WHERE s.state='queued') AS queued_count, COUNT(*) FILTER (WHERE s.state='failed') AS failed_count, (COUNT(*) FILTER (WHERE s.state='dispatching') = 0 AND COUNT(*) FILTER (WHERE s.state IN ('queued','failed')) > 0) AS can_cancel, MIN(s.created_at) AS first_created_at FROM scheduled_sms s JOIN sms_attempts a ON a.id=s.attempt_id LEFT JOIN companies c ON c.id=a.company_id WHERE ` + cond + ` GROUP BY (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date, a.company_id, c.name ORDER BY 1 DESC, 3 ASC LIMIT ? OFFSET ?`
 	dataArgs := append(append([]any{}, args...), q.PageSize, (q.Page-1)*q.PageSize)
 	var rows []scheduleGroupRow
 	if err := r.db.WithContext(ctx).Raw(dataSQL, dataArgs...).Scan(&rows).Error; err != nil {
@@ -119,6 +120,7 @@ func (r *ScheduledSMS) ListGroups(ctx context.Context, q dtos.ScheduleGroupListQ
 			CompanyName:    row.CompanyName,
 			Total:          row.Total,
 			QueuedCount:    row.QueuedCount,
+			FailedCount:    row.FailedCount,
 			CanCancel:      row.CanCancel,
 			FirstCreatedAt: row.FirstCreatedAt,
 		}
@@ -133,20 +135,20 @@ func (r *ScheduledSMS) CancelGroup(ctx context.Context, companyID uint64, dueDat
 	var cancelled int64
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		type check struct {
-			NonQueued int64 `gorm:"column:non_queued"`
-			Total     int64 `gorm:"column:total"`
+			Dispatching int64 `gorm:"column:dispatching"`
+			Cancellable int64 `gorm:"column:cancellable"`
 		}
 		var c check
-		if err := tx.Raw(`SELECT COUNT(*) FILTER (WHERE s.state!='queued') AS non_queued, COUNT(*) AS total FROM scheduled_sms s JOIN sms_attempts a ON a.id=s.attempt_id WHERE a.company_id=? AND (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date=?::date AND a.scheduled_at IS NOT NULL AND s.state!='cancelled' FOR UPDATE OF scheduled_sms`, companyID, dueDate).Scan(&c).Error; err != nil {
+		if err := tx.Raw(`SELECT COUNT(*) FILTER (WHERE s.state='dispatching') AS dispatching, COUNT(*) FILTER (WHERE s.state IN ('queued','failed')) AS cancellable FROM scheduled_sms s JOIN sms_attempts a ON a.id=s.attempt_id WHERE a.company_id=? AND (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date=?::date AND a.scheduled_at IS NOT NULL AND s.state!='cancelled' FOR UPDATE OF scheduled_sms`, companyID, dueDate).Scan(&c).Error; err != nil {
 			return err
 		}
-		if c.Total == 0 {
+		if c.Cancellable == 0 && c.Dispatching == 0 {
 			return apperrors.Wrap(apperrors.CodeNotFound, nil)
 		}
-		if c.NonQueued > 0 {
+		if c.Dispatching > 0 {
 			return apperrors.Wrap(apperrors.CodeConflict, nil)
 		}
-		result := tx.Exec(`UPDATE scheduled_sms s SET state='cancelled', encrypted_message='', updated_at=NOW() FROM sms_attempts a WHERE a.id=s.attempt_id AND a.company_id=? AND (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date=?::date AND a.scheduled_at IS NOT NULL AND s.state='queued'`, companyID, dueDate)
+		result := tx.Exec(`UPDATE scheduled_sms s SET state='cancelled', encrypted_message='', updated_at=NOW() FROM sms_attempts a WHERE a.id=s.attempt_id AND a.company_id=? AND (s.due_at AT TIME ZONE 'America/Sao_Paulo')::date=?::date AND a.scheduled_at IS NOT NULL AND s.state IN ('queued','failed')`, companyID, dueDate)
 		if result.Error != nil {
 			return result.Error
 		}

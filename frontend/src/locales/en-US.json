@@ -393,12 +393,13 @@
     "tableDate": "Scheduled date",
     "tableTotal": "Total",
     "tableQueued": "Queued",
+    "tableFailed": "Failed",
     "cancelGroup": "Cancel batch",
     "cancelGroupConfirmTitle": "Cancel schedule",
-    "cancelGroupConfirmMessage": "Cancel {{count}} SMS scheduled for {{company}} on {{date}}? This cannot be undone.",
+    "cancelGroupConfirmMessage": "Cancel all pending and failed SMS scheduled for {{company}} on {{date}}? This cannot be undone.",
     "cancelGroupSuccess": "{{count}} SMS cancelled successfully.",
-    "cancelGroupConflict": "Some items in this batch have already been processed. The batch can only be cancelled while all items are still queued.",
-    "cancelGroupNotFound": "No scheduled messages found for this date and company."
+    "cancelGroupConflict": "Some items in this batch are currently being dispatched. Wait for them to finish and try again.",
+    "cancelGroupNotFound": "No pending messages found for this date and company."
   },
   "audit": {
     "tableResourceId": "Resource ID",
