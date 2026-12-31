@@ -123,8 +123,13 @@ func TestPostgresCancelGroupCancelsQueuedAndFailed(t *testing.T) {
 	if _, err := NewScheduledSMSService(repo, scheduledVault(t)).Enqueue(WithCredential(ctx, credential), credential.ID, []dtos.LegacySMS{futureSMS(), futureSMS()}); err != nil {
 		t.Fatal(err)
 	}
-	// Flip one to failed to test a mixed queued+failed group.
-	if err := db.Model(&models.ScheduledSMS{}).Where("credential_id=? AND state=?", credential.ID, models.ScheduleQueued).Limit(1).Update("state", models.ScheduleFailed).Error; err != nil {
+	// Flip exactly one row to failed to test a mixed queued+failed group.
+	// PostgreSQL does not support LIMIT on UPDATE, so fetch the ID first.
+	var oneID uint64
+	if err := db.Model(&models.ScheduledSMS{}).Select("id").Where("credential_id=? AND state=?", credential.ID, models.ScheduleQueued).Limit(1).Scan(&oneID).Error; err != nil || oneID == 0 {
+		t.Fatal("find scheduled SMS id", err, oneID)
+	}
+	if err := db.Model(&models.ScheduledSMS{}).Where("id=?", oneID).Update("state", models.ScheduleFailed).Error; err != nil {
 		t.Fatal(err)
 	}
 	service := NewScheduledListService(repo)
