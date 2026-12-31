@@ -264,7 +264,6 @@ function GroupsTab() {
         <Confirmation
           title={t('schedules.cancelGroupConfirmTitle')}
           description={t('schedules.cancelGroupConfirmMessage', {
-            count: confirmTarget.total,
             company:
               confirmTarget.companyName || String(confirmTarget.companyId),
             date: confirmTarget.dueDate,
