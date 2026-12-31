@@ -109,6 +109,44 @@ func TestPostgresAdministrativeSortColumns(t *testing.T) {
 	}
 }
 
+func TestPostgresCancelGroupCancelsQueuedAndFailed(t *testing.T) {
+	ctx, db := postgresFixture(t)
+	company := models.Company{Name: "Cancel Client", Active: true}
+	if err := db.Create(&company).Error; err != nil {
+		t.Fatal(err)
+	}
+	credential := models.APICredential{Username: "cancel-api", PasswordHash: "unused", CompanyID: &company.ID, Active: true}
+	if err := db.Create(&credential).Error; err != nil {
+		t.Fatal(err)
+	}
+	repo := repositories.NewScheduledSMS(db)
+	if _, err := NewScheduledSMSService(repo, scheduledVault(t)).Enqueue(ctx, credential.ID, []dtos.LegacySMS{futureSMS(), futureSMS()}); err != nil {
+		t.Fatal(err)
+	}
+	// Flip one to failed to test a mixed queued+failed group.
+	if err := db.Model(&models.ScheduledSMS{}).Where("credential_id=? AND state=?", credential.ID, models.ScheduleQueued).Limit(1).Update("state", models.ScheduleFailed).Error; err != nil {
+		t.Fatal(err)
+	}
+	service := NewScheduledListService(repo)
+	groups, err := service.ListGroups(ctx, dtos.ScheduleGroupListQuery{Page: 1, PageSize: 10, CompanyID: company.ID})
+	if err != nil || groups.Total != 1 {
+		t.Fatal("groups listing", err, groups.Total)
+	}
+	g := groups.Items[0]
+	if !g.CanCancel {
+		t.Fatal("canCancel should be true for queued+failed mix")
+	}
+	if g.QueuedCount != 1 || g.FailedCount != 1 || g.Total != 2 {
+		t.Fatalf("wrong counts: queued=%d failed=%d total=%d", g.QueuedCount, g.FailedCount, g.Total)
+	}
+	cancelled, err := service.CancelGroup(ctx, company.ID, g.DueDate)
+	if err != nil || cancelled != 2 {
+		t.Fatalf("CancelGroup: cancelled=%d err=%v", cancelled, err)
+	}
+	// All items cancelled: second attempt is NOT_FOUND.
+	assertCode(t, func() error { _, err := service.CancelGroup(ctx, company.ID, g.DueDate); return err }(), apperrors.CodeNotFound)
+}
+
 func TestPostgresAuditActorAndDomainFilters(t *testing.T) {
 	ctx, db := postgresFixture(t)
 	user := models.SystemUser{Name: "Marina Costa", Email: "marina@example.com", PasswordHash: "unused", Role: models.RoleAdmin, Active: true}
