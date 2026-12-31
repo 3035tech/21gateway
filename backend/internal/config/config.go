@@ -71,7 +71,6 @@ type Config struct {
 	DatabaseURL                     string   `env:"DATABASE_URL,required"`
 	AllowedOrigins                  []string `env:"CORS_ALLOWED_ORIGINS" envDefault:"http://localhost:5173" envSeparator:","`
 	WhiteLabelBaseURL               string   `env:"WHITELABEL_BASE_URL" envDefault:"https://endpoint.devyx.com.br"`
-	WhiteLabelToken                 string   `env:"WHITELABEL_API_TOKEN"`
 	TestSMSDestination              string   `env:"TEST_SMS_DESTINATION"`
 	ZougDiagnosticDestinationSHA256 string   `env:"ZOUG_DIAGNOSTIC_DESTINATION_SHA256"`
 	TestSMSAllowAnyDestination      bool     `env:"TEST_SMS_ALLOW_ANY_DESTINATION" envDefault:"false"`
@@ -135,7 +134,7 @@ func Load() (Config, error) {
 		}
 	}
 	parsed, err := url.Parse(cfg.WhiteLabelBaseURL)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" || strings.ContainsAny(cfg.WhiteLabelToken, "\r\n") {
+	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
 		return cfg, apperrors.Wrap(apperrors.CodeConfigurationInvalid, nil)
 	}
 	if cfg.CookieCrossSite && !cfg.CookieSecure {

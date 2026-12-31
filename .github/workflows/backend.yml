@@ -33,6 +33,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -77,3 +78,18 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.title=21gateway-back
             org.opencontainers.image.description=21 Mobile Gateway backend API and workers
+      - name: Configure AWS credentials
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_owner == '3035tech'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::020250157967:role/gateway21-github-deploy
+          aws-region: us-east-1
+      - name: Deploy to ECS
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_owner == '3035tech'
+        run: |
+          aws ecs update-service \
+            --cluster gateway21 \
+            --service gateway21-api \
+            --force-new-deployment \
+            --query 'service.deployments[0].{status:status,desired:desiredCount,running:runningCount}' \
+            --output table
