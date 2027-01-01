@@ -217,7 +217,7 @@ export function LoginPage() {
               {t('auth.rememberMe')}
             </label>
             <Link
-              to="/esqueci-senha"
+              to="/forgot-password"
               className="block text-right text-sm font-semibold text-brand-purple underline-offset-4 hover:underline"
             >
               {t('auth.forgotPassword')}

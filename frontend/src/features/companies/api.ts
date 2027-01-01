@@ -59,7 +59,9 @@ export async function getCompanyByPublicRef(
   publicRef: string,
   signal?: AbortSignal,
 ) {
-  return apiGet(`/admin/companies/by-ref/${publicRef}`, companySchema, { signal })
+  return apiGet(`/admin/companies/by-ref/${publicRef}`, companySchema, {
+    signal,
+  })
 }
 const companyHealthSchema = z.object({
   activeCredentials: z.number(),
@@ -79,7 +81,11 @@ export async function getCompanyHealth(
   publicRef: string,
   signal?: AbortSignal,
 ) {
-  return apiGet(`/admin/companies/by-ref/${publicRef}/health`, companyHealthSchema, { signal })
+  return apiGet(
+    `/admin/companies/by-ref/${publicRef}/health`,
+    companyHealthSchema,
+    { signal },
+  )
 }
 export async function saveCompany(id: number | undefined, body: CompanyBody) {
   const payload = {

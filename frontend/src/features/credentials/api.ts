@@ -122,8 +122,7 @@ export const credentialFormSchema = z
       .string()
       .refine(
         (value) =>
-          !value ||
-          (fromAppDateTimeInput(value)?.getTime() ?? 0) > Date.now(),
+          !value || (fromAppDateTimeInput(value)?.getTime() ?? 0) > Date.now(),
         'validation.futureExpiry',
       ),
     providerToken: z

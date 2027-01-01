@@ -137,7 +137,7 @@ it('directs provider token management to the company and closes the dialog', asy
     const link = await screen.findByRole('link', {
       name: 'Gerenciar token na empresa',
     })
-    expect(link).toHaveAttribute('href', `/empresas/${company.publicRef}`)
+    expect(link).toHaveAttribute('href', `/companies/${company.publicRef}`)
     await userEvent.setup().click(link)
     expect(close).toHaveBeenCalledOnce()
   } finally {

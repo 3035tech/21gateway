@@ -71,7 +71,7 @@ func (s *SMTP) SendCriticalAlert(ctx context.Context, to, title, description, pa
 }
 func (s *SMTP) send(ctx context.Context, to, token string, content messageContent) error {
 	link := *s.AppURL
-	link.Path = strings.TrimRight(link.Path, "/") + "/resetar-senha"
+	link.Path = strings.TrimRight(link.Path, "/") + "/reset-password"
 	link.Fragment = "token=" + token
 	message, err := renderMessage(s.From, to, link.String(), content)
 	if err != nil {

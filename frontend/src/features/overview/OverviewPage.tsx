@@ -37,7 +37,7 @@ function OperationsAlerts() {
         message: t('overview.alertUnknownSends', {
           count: data.unresolvedSends,
         }),
-        to: '/envios',
+        to: '/messages',
       })
     if (data.dlr.expiredLeases + data.mo.expiredLeases > 0)
       alerts.push({
@@ -58,7 +58,7 @@ function OperationsAlerts() {
     if (olderThan(data.scheduler.oldestDueAt, 5, now))
       alerts.push({
         message: t('overview.alertSchedulerDue'),
-        to: '/agendamentos',
+        to: '/schedules',
       })
     if (data.dlr.failedLastHour + data.mo.failedLastHour > 0)
       alerts.push({
@@ -184,7 +184,7 @@ export function OverviewPage() {
                   </p>
                 </div>
                 <Link
-                  to="/agendamentos"
+                  to="/schedules"
                   className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-bold text-brand-purple hover:bg-purple-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   {t('overview.viewSchedules')}{' '}
@@ -230,7 +230,7 @@ export function OverviewPage() {
                   </p>
                 </div>
                 <Link
-                  to="/envios"
+                  to="/messages"
                   className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand-purple hover:underline"
                 >
                   {t('overview.open')}{' '}
@@ -338,7 +338,7 @@ export function OverviewPage() {
               })}
             </span>
             <Link
-              to="/credenciais"
+              to="/credentials"
               className="ml-auto inline-flex min-h-11 items-center gap-1 font-bold text-brand-purple hover:underline"
             >
               {t('overview.manageAccess')}{' '}

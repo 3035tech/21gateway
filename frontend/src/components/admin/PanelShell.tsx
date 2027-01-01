@@ -62,21 +62,21 @@ const navigationGroups: readonly NavigationGroup[] = [
     icon: Building2,
     links: [
       {
-        path: '/empresas',
+        path: '/companies',
         label: 'nav.companies',
         icon: Building2,
         adminOnly: false,
         management: true,
       },
       {
-        path: '/credenciais',
+        path: '/credentials',
         label: 'nav.credentials',
         icon: KeyRound,
         adminOnly: false,
         management: true,
       },
       {
-        path: '/usuarios',
+        path: '/users',
         label: 'nav.users',
         icon: Users,
         adminOnly: true,
@@ -90,21 +90,21 @@ const navigationGroups: readonly NavigationGroup[] = [
     icon: Activity,
     links: [
       {
-        path: '/pendencias',
+        path: '/pending',
         label: 'nav.workQueue',
         icon: ClipboardList,
         adminOnly: false,
         management: false,
       },
       {
-        path: '/envios',
+        path: '/messages',
         label: 'nav.messages',
         icon: MessageSquare,
         adminOnly: false,
         management: false,
       },
       {
-        path: '/agendamentos',
+        path: '/schedules',
         label: 'nav.schedules',
         icon: CalendarClock,
         adminOnly: false,
@@ -125,14 +125,14 @@ const navigationGroups: readonly NavigationGroup[] = [
     icon: Settings2,
     links: [
       {
-        path: '/notificacoes',
+        path: '/notifications',
         label: 'nav.notifications',
         icon: Bell,
         adminOnly: true,
         management: false,
       },
       {
-        path: '/auditoria',
+        path: '/audit',
         label: 'nav.audit',
         icon: History,
         adminOnly: true,
@@ -166,9 +166,14 @@ function Navigation({
         location.pathname === path || location.pathname.startsWith(`${path}/`),
     ),
   )?.id
-  const [openGroup, setOpenGroup] = useState<string | undefined>(
-    activeGroup ?? 'management',
-  )
+  const [preference, setPreference] = useState<{
+    group: string | undefined
+    context: string | undefined
+  }>({ group: activeGroup ?? 'management', context: activeGroup })
+  const openGroup =
+    preference.context === activeGroup ? preference.group : activeGroup
+  const setOpenGroup = (group: string | undefined) =>
+    setPreference({ group, context: activeGroup })
   const visibleLinks = (links: readonly NavigationItem[]) =>
     links.filter(
       ({ adminOnly, management }) =>
@@ -297,7 +302,7 @@ export function PanelShell({
   }
   const location = useLocation()
   const currentKey =
-    location.pathname === '/perfil'
+    location.pathname === '/profile'
       ? 'nav.profile'
       : (navigation.find(
           ({ path }) =>
@@ -380,7 +385,6 @@ export function PanelShell({
           </summary>
           <nav aria-label={t('nav.menu')} className="grid gap-1 pb-3">
             <Navigation
-              key={location.pathname}
               admin={admin}
               managementOnly={managementOnly}
               instance="mobile"
@@ -391,7 +395,7 @@ export function PanelShell({
           </nav>
           <div className="flex items-center justify-between border-t border-white/15 px-3 pt-3">
             <NavLink
-              to="/perfil"
+              to="/profile"
               onClick={() => {
                 if (menuRef.current) menuRef.current.open = false
               }}
@@ -414,7 +418,6 @@ export function PanelShell({
           className="hidden flex-col gap-1 px-3 lg:flex"
         >
           <Navigation
-            key={location.pathname}
             admin={admin}
             managementOnly={managementOnly}
             collapsed={sidebarCollapsed}
@@ -425,7 +428,7 @@ export function PanelShell({
           className={`mt-auto hidden border-t border-white/15 lg:block ${sidebarCollapsed ? 'p-3' : 'p-5'}`}
         >
           <NavLink
-            to="/perfil"
+            to="/profile"
             aria-label={t('nav.openProfile', { name })}
             title={
               sidebarCollapsed ? t('nav.openProfile', { name }) : undefined

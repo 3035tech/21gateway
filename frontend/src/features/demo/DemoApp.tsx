@@ -43,7 +43,7 @@ import { formatInAppTimeZone } from '../../lib/timezone'
 const demoSessionKey = '21gateway-demo-session-until'
 const demoUserKey = '21gateway-demo-user-id'
 const demoRememberDurationMs = 14 * 24 * 60 * 60 * 1000
-const demoLoginUsers = ['usuarios-1', 'usuarios-2', 'usuarios-3', 'usuarios-4']
+const demoLoginUsers = ['users-1', 'users-2', 'users-3', 'users-4']
 
 function visibleDemoRows(
   section: Section,
@@ -52,12 +52,12 @@ function visibleDemoRows(
   selectedCompany?: string,
 ) {
   if (user.company === 'admin') return rows
-  if (section === 'usuarios' || section === 'auditoria') return []
+  if (section === 'users' || section === 'audit') return []
   const allowed = new Set(
     selectedCompany ? [selectedCompany] : (user.companyAccess ?? []),
   )
   return rows.filter((row) =>
-    allowed.has(section === 'empresas' ? row.name : row.company),
+    allowed.has(section === 'companies' ? row.name : row.company),
   )
 }
 
@@ -118,7 +118,7 @@ function Overview() {
               </p>
             </div>
             <Link
-              to="/agendamentos"
+              to="/schedules"
               className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-bold text-brand-purple"
             >
               {t('overview.viewSchedules')} <ArrowRight size={17} />
@@ -154,7 +154,10 @@ function Overview() {
               <Send size={20} className="text-brand-purple" />{' '}
               {t('overview.recordedMessages')}
             </h2>
-            <Link to="/envios" className="text-sm font-bold text-brand-purple">
+            <Link
+              to="/messages"
+              className="text-sm font-bold text-brand-purple"
+            >
               {t('overview.open')} <ArrowRight size={15} className="inline" />
             </Link>
           </div>
@@ -236,7 +239,7 @@ function Overview() {
           <KeyRound size={17} className="text-brand-purple" />{' '}
           {t('overview.credentialCount', { value: 11 })}
         </span>
-        <Link to="/credenciais" className="ml-auto font-bold text-brand-purple">
+        <Link to="/credentials" className="ml-auto font-bold text-brand-purple">
           {t('overview.manageAccess')}{' '}
           <ArrowRight size={15} className="inline" />
         </Link>
@@ -246,13 +249,13 @@ function Overview() {
           <div className="flex items-center justify-between border-b border-slate-100 p-5">
             <h2 className="font-bold">{t('demo.recentMessages')}</h2>
             <Link
-              to="/envios"
+              to="/messages"
               className="flex items-center gap-1 text-sm font-semibold text-brand-purple"
             >
               {t('demo.viewAll')} <ArrowRight size={15} />
             </Link>
           </div>
-          {initialRows.envios.slice(0, 5).map((row) => (
+          {initialRows.messages.slice(0, 5).map((row) => (
             <div
               key={row.id}
               className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0"
@@ -274,10 +277,10 @@ function Overview() {
             {t('demo.separateAccessHint')}
           </p>
           <div className="mt-6 space-y-3">
-            <Link className="button-secondary w-full" to="/usuarios">
+            <Link className="button-secondary w-full" to="/users">
               {t('demo.manageTeam')}
             </Link>
-            <Link className="button-primary w-full" to="/credenciais">
+            <Link className="button-primary w-full" to="/credentials">
               {t('demo.manageCredentials')}
             </Link>
           </div>
@@ -305,21 +308,26 @@ function ScopedOverview({
 }) {
   const { t } = useTranslation()
   const companies = visibleDemoRows(
-    'empresas',
-    rows.empresas,
+    'companies',
+    rows.companies,
     user,
     selectedCompany,
   )
   const credentials = visibleDemoRows(
-    'credenciais',
-    rows.credenciais,
+    'credentials',
+    rows.credentials,
     user,
     selectedCompany,
   )
-  const messages = visibleDemoRows('envios', rows.envios, user, selectedCompany)
+  const messages = visibleDemoRows(
+    'messages',
+    rows.messages,
+    user,
+    selectedCompany,
+  )
   const schedules = visibleDemoRows(
-    'agendamentos',
-    rows.agendamentos,
+    'schedules',
+    rows.schedules,
     user,
     selectedCompany,
   )
@@ -352,10 +360,10 @@ function ScopedOverview({
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {(
           [
-            ['nav.companies', companies.length, '/empresas', Building2],
-            ['nav.credentials', credentials.length, '/credenciais', KeyRound],
-            ['nav.messages', messages.length, '/envios', Send],
-            ['nav.schedules', schedules.length, '/agendamentos', CalendarClock],
+            ['nav.companies', companies.length, '/companies', Building2],
+            ['nav.credentials', credentials.length, '/credentials', KeyRound],
+            ['nav.messages', messages.length, '/messages', Send],
+            ['nav.schedules', schedules.length, '/schedules', CalendarClock],
           ] as const
         ).map(([label, count, path, Icon]) => (
           <Link
@@ -394,7 +402,7 @@ function ScopedOverview({
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-5">
           <h2 className="font-bold">{t('demo.recentMessages')}</h2>
           <Link
-            to="/envios"
+            to="/messages"
             className="text-sm font-semibold text-brand-purple hover:underline"
           >
             {t('demo.viewAll')}
@@ -519,7 +527,7 @@ function Listing({
   const { recordId } = useParams()
   const config = sections[section]
   const state = useListState(
-    section === 'agendamentos' ? [{ id: 'scheduledAt', desc: true }] : [],
+    section === 'schedules' ? [{ id: 'scheduledAt', desc: true }] : [],
   )
   const [status, setStatus] = useState('')
   const [editing, setEditing] = useState<DemoRow | null>(null)
@@ -577,7 +585,7 @@ function Listing({
         <span className="font-semibold">{row.original.name}</span>
       ),
     },
-    section === 'agendamentos'
+    section === 'schedules'
       ? {
           accessorKey: 'scheduledAt',
           header: t(config.second),
@@ -587,15 +595,15 @@ function Listing({
           accessorKey: 'detail',
           header: t(config.second),
           cell: ({ row }) =>
-            section === 'auditoria'
+            section === 'audit'
               ? t(`demo.auditActions.${row.original.detail}`)
               : row.original.detail,
         },
     {
       accessorKey: 'company',
-      header: section === 'usuarios' ? t('roles.label') : t('common.company'),
+      header: section === 'users' ? t('roles.label') : t('common.company'),
       cell: ({ row }) =>
-        section === 'usuarios'
+        section === 'users'
           ? t(demoRoleKey(row.original.company))
           : row.original.company,
     },
@@ -609,12 +617,12 @@ function Listing({
       accessorKey: 'date',
       meta: { compact: true },
       header:
-        section === 'agendamentos'
+        section === 'schedules'
           ? t('schedules.requestedAt')
           : t('common.updatedAt'),
     },
   ]
-  if (section === 'empresas') columns.splice(2, 1)
+  if (section === 'companies') columns.splice(2, 1)
   columns.push({
     id: 'actions',
     header: t('common.actions'),
@@ -670,7 +678,7 @@ function Listing({
           </h1>
           <p className="mt-2 text-sm text-slate-500">{t(config.description)}</p>
         </div>
-        {canManage && config.entity && (admin || section !== 'empresas') ? (
+        {canManage && config.entity && (admin || section !== 'companies') ? (
           <button
             className="button-primary"
             onClick={() => {
@@ -686,15 +694,14 @@ function Listing({
                 detail: '',
                 scheduledAt: '',
                 company:
-                  section === 'usuarios'
+                  section === 'users'
                     ? 'viewer'
-                    : section === 'credenciais'
+                    : section === 'credentials'
                       ? (companies.find(
                           (company) => company.status === 'active',
                         )?.name ?? '')
                       : 'Horizonte Saúde',
-                companyAccess:
-                  section === 'usuarios' ? ['Horizonte Saúde'] : [],
+                companyAccess: section === 'users' ? ['Horizonte Saúde'] : [],
                 status: 'active',
                 date: '',
               })
@@ -743,7 +750,9 @@ function Listing({
           onClose={() => {
             setViewing(null)
             if (recordId)
-              navigate(fromCompany ? `/empresas/${fromCompany}` : `/${section}`)
+              navigate(
+                fromCompany ? `/companies/${fromCompany}` : `/${section}`,
+              )
           }}
         >
           <dl className="space-y-4 text-sm">
@@ -751,24 +760,24 @@ function Listing({
               [t(config.first), viewing.name],
               [
                 t(config.second),
-                section === 'auditoria'
+                section === 'audit'
                   ? t(`demo.auditActions.${viewing.detail}`)
                   : viewing.detail,
               ],
-              ...(section === 'empresas'
+              ...(section === 'companies'
                 ? []
                 : [
                     [
-                      section === 'usuarios'
+                      section === 'users'
                         ? t('roles.label')
                         : t('common.company'),
-                      section === 'usuarios'
+                      section === 'users'
                         ? t(demoRoleKey(viewing.company))
                         : viewing.company,
                     ],
                   ]),
               [t('common.status'), t(demoStatusKey(viewing.status))],
-              ...(section === 'empresas'
+              ...(section === 'companies'
                 ? [
                     [
                       t('companies.providerAccess'),
@@ -781,7 +790,7 @@ function Listing({
                   ]
                 : []),
               [t('common.updatedAt'), viewing.date],
-              ...(section === 'envios'
+              ...(section === 'messages'
                 ? [
                     [
                       t('messages.contentLabel'),
@@ -801,7 +810,7 @@ function Listing({
               </div>
             ))}
           </dl>
-          {section === 'empresas' ? (
+          {section === 'companies' ? (
             <div className="mt-6 rounded-xl bg-purple-50 p-4">
               <h3 className="font-bold text-brand-purple">
                 {t('companyDetail.credentialsTitle')}
@@ -824,7 +833,7 @@ function Listing({
                       className="rounded-lg bg-white font-semibold"
                     >
                       <Link
-                        to={`/credenciais/${credential.id}?fromCompany=${viewing.id}`}
+                        to={`/credentials/${credential.id}?fromCompany=${viewing.id}`}
                         className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-brand-purple hover:bg-white/70 hover:underline"
                       >
                         <KeyRound size={16} aria-hidden="true" />{' '}
@@ -849,7 +858,7 @@ function Listing({
                       .map((user) => (
                         <li key={user.id} className="rounded-lg bg-white">
                           <Link
-                            to={`/usuarios/${user.id}?fromCompany=${viewing.id}`}
+                            to={`/users/${user.id}?fromCompany=${viewing.id}`}
                             className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-brand-purple hover:bg-white/70 hover:underline"
                           >
                             <CircleUserRound size={16} aria-hidden="true" />{' '}
@@ -870,7 +879,7 @@ function Listing({
                 setViewing(null)
                 if (recordId)
                   navigate(
-                    fromCompany ? `/empresas/${fromCompany}` : `/${section}`,
+                    fromCompany ? `/companies/${fromCompany}` : `/${section}`,
                   )
               }}
             >
@@ -918,7 +927,7 @@ function Listing({
           }}
         >
           <p className="mt-1 text-sm text-slate-500">
-            {section === 'usuarios' && !editing.id
+            {section === 'users' && !editing.id
               ? t('demo.inviteHint')
               : t('demo.recordHint')}
           </p>
@@ -933,17 +942,17 @@ function Listing({
                 return
               }
               if (
-                section === 'usuarios' &&
+                section === 'users' &&
                 !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editing.detail.trim())
               ) {
                 setFormError(t('validation.email'))
                 return
               }
-              if (section === 'credenciais' && !editing.company) {
+              if (section === 'credentials' && !editing.company) {
                 setFormError(t('validation.selectCompany'))
                 return
               }
-              if (section === 'credenciais' && editing.detail) {
+              if (section === 'credentials' && editing.detail) {
                 let url: URL
                 try {
                   url = new URL(editing.detail)
@@ -963,11 +972,11 @@ function Listing({
                 }
               }
               const username =
-                section === 'credenciais' && !editing.id && demoGenerateUsername
+                section === 'credentials' && !editing.id && demoGenerateUsername
                   ? `gw_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`
                   : editing.name
               if (
-                section === 'credenciais' &&
+                section === 'credentials' &&
                 !editing.id &&
                 demoPasswordMode !== 'generated' &&
                 !demoPassword
@@ -976,7 +985,7 @@ function Listing({
                 return
               }
               if (
-                section === 'credenciais' &&
+                section === 'credentials' &&
                 !editing.id &&
                 demoPasswordMode === 'manual' &&
                 Array.from(demoPassword.trim()).length < 15
@@ -985,7 +994,7 @@ function Listing({
                 return
               }
               if (
-                section === 'credenciais' &&
+                section === 'credentials' &&
                 !editing.id &&
                 demoPasswordMode === 'generated'
               )
@@ -997,7 +1006,7 @@ function Listing({
                 ...editing,
                 name: username,
                 providerTokenConfigured:
-                  section === 'empresas'
+                  section === 'companies'
                     ? demoClearProviderToken
                       ? false
                       : demoProviderToken
@@ -1012,13 +1021,13 @@ function Listing({
               setDemoPassword('')
               setDemoProviderToken('')
               feedback.success(
-                section === 'usuarios' && !editing.id
+                section === 'users' && !editing.id
                   ? t('demo.invitationSimulated')
                   : t('demo.recordSaved'),
               )
             }}
           >
-            {section === 'credenciais' ? (
+            {section === 'credentials' ? (
               <label className="flex flex-col gap-2 text-sm font-semibold">
                 {t('common.company')}
                 {admin && !editing.id ? (
@@ -1041,7 +1050,7 @@ function Listing({
                 )}
               </label>
             ) : null}
-            {section === 'credenciais' ? (
+            {section === 'credentials' ? (
               <div className="rounded-xl border border-purple-100 bg-purple-50 p-4">
                 <h3 className="font-bold text-brand-purple">
                   {t('credentials.clientAccess')}
@@ -1051,7 +1060,7 @@ function Listing({
                 </p>
               </div>
             ) : null}
-            {section === 'credenciais' && !editing.id ? (
+            {section === 'credentials' && !editing.id ? (
               <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
                 <input
                   type="checkbox"
@@ -1072,11 +1081,11 @@ function Listing({
                 maxLength={120}
                 className="form-control"
                 readOnly={
-                  section === 'credenciais' &&
+                  section === 'credentials' &&
                   (!!editing.id || demoGenerateUsername)
                 }
                 placeholder={
-                  section === 'credenciais' && demoGenerateUsername
+                  section === 'credentials' && demoGenerateUsername
                     ? t('credentials.generatedUsernamePlaceholder')
                     : undefined
                 }
@@ -1086,12 +1095,12 @@ function Listing({
                 }
               />
             </label>
-            {section !== 'credenciais' ? (
+            {section !== 'credentials' ? (
               <label className="flex flex-col gap-2 text-sm font-semibold">
                 {t(config.second)}
                 <input
-                  type={section === 'usuarios' ? 'email' : 'text'}
-                  required={section === 'usuarios'}
+                  type={section === 'users' ? 'email' : 'text'}
+                  required={section === 'users'}
                   className="form-control"
                   value={editing.detail}
                   onChange={(event) =>
@@ -1100,7 +1109,7 @@ function Listing({
                 />
               </label>
             ) : null}
-            {section === 'empresas' ? (
+            {section === 'companies' ? (
               <div className="space-y-3 rounded-xl border border-purple-100 bg-purple-50 p-4">
                 <h3 className="font-bold text-brand-purple">
                   {t('companies.providerAccess')}
@@ -1141,7 +1150,7 @@ function Listing({
                 ) : null}
               </div>
             ) : null}
-            {section === 'credenciais' ? (
+            {section === 'credentials' ? (
               editing.id ? (
                 <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
                   {t('credentials.passwordStoredHint')}
@@ -1196,7 +1205,7 @@ function Listing({
                 </fieldset>
               )
             ) : null}
-            {section === 'credenciais' ? (
+            {section === 'credentials' ? (
               <label className="flex flex-col gap-2 text-sm font-semibold">
                 {t('credentials.dlrUrl')}
                 <input
@@ -1209,7 +1218,7 @@ function Listing({
                 />
               </label>
             ) : null}
-            {section === 'usuarios' ? (
+            {section === 'users' ? (
               <>
                 <RolePicker
                   value={
@@ -1318,16 +1327,16 @@ function Listing({
                 className="button-primary"
                 type="submit"
                 disabled={
-                  section === 'usuarios' &&
+                  section === 'users' &&
                   editing.company !== 'admin' &&
                   !editing.companyAccess?.length
                 }
               >
-                {section === 'usuarios' && !editing.id
+                {section === 'users' && !editing.id
                   ? t('demo.simulateInvitation')
-                  : section === 'credenciais' && !editing.id
+                  : section === 'credentials' && !editing.id
                     ? t('credentials.create')
-                    : section === 'empresas' && !editing.id
+                    : section === 'companies' && !editing.id
                       ? t('companies.create')
                       : t('common.save')}
               </button>
@@ -1386,7 +1395,7 @@ export default function DemoApp() {
   const [rememberDemo, setRememberDemo] = useState(false)
   const [visible, setVisible] = useState(false)
   const demoUser =
-    rows.usuarios.find((user) => user.id === demoUserId) ?? rows.usuarios[0]
+    rows.users.find((user) => user.id === demoUserId) ?? rows.users[0]
   const isAdmin = demoUser.company === 'admin'
   const selectedCompany = !isAdmin
     ? companySelection?.userId === demoUserId &&
@@ -1445,7 +1454,7 @@ export default function DemoApp() {
                   label={t('demo.signInAs')}
                   onValueChange={setDemoUserId}
                   options={demoLoginUsers.map((id) => {
-                    const user = rows.usuarios.find((row) => row.id === id)!
+                    const user = rows.users.find((row) => row.id === id)!
                     return {
                       value: id,
                       label: `${user.name} · ${t(demoRoleKey(user.company))}`,
@@ -1548,11 +1557,11 @@ export default function DemoApp() {
             )
           }
         />
-        <Route path="/perfil" element={<DemoProfile user={demoUser} />} />
+        <Route path="/profile" element={<DemoProfile user={demoUser} />} />
         {(Object.keys(sections) as Section[])
           .filter(
             (section) =>
-              isAdmin || (section !== 'usuarios' && section !== 'auditoria'),
+              isAdmin || (section !== 'users' && section !== 'audit'),
           )
           .map((section) => (
             <Route
@@ -1569,18 +1578,18 @@ export default function DemoApp() {
                     selectedCompany,
                   )}
                   companies={visibleDemoRows(
-                    'empresas',
-                    rows.empresas,
+                    'companies',
+                    rows.companies,
                     demoUser,
                     selectedCompany,
                   )}
                   companyCredentials={visibleDemoRows(
-                    'credenciais',
-                    rows.credenciais,
+                    'credentials',
+                    rows.credentials,
                     demoUser,
                     selectedCompany,
                   )}
-                  companyUsers={isAdmin ? rows.usuarios : []}
+                  companyUsers={isAdmin ? rows.users : []}
                   canManage={canManage}
                   admin={isAdmin}
                   onSave={(row) =>

@@ -23,13 +23,13 @@ type notificationDefinition struct {
 }
 
 var notificationDefinitions = []notificationDefinition{
-	{models.NotificationUnknownSends, "Envios com resultado incerto", "/envios"},
+	{models.NotificationUnknownSends, "Envios com resultado incerto", "/messages"},
 	{models.NotificationExpiredLeases, "Processamento com prazo expirado", "/callbacks"},
 	{models.NotificationDLRPending, "Notificações DLR atrasadas", "/callbacks"},
 	{models.NotificationMOPending, "Notificações MO atrasadas", "/callbacks"},
 	{models.NotificationDLRUnmatched, "DLR sem envio associado", "/callbacks"},
 	{models.NotificationMOUnmatched, "MO sem envio associado", "/callbacks"},
-	{models.NotificationScheduleDue, "SMS agendados atrasados", "/agendamentos"},
+	{models.NotificationScheduleDue, "SMS agendados atrasados", "/schedules"},
 	{models.NotificationCallbackFailed, "Falhas definitivas de notificação", "/callbacks"},
 }
 

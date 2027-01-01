@@ -11,7 +11,7 @@ import (
 )
 
 func TestEmailTemplatesIncludeAccessibleAlternatives(t *testing.T) {
-	link := "https://gateway.example/resetar-senha#token=sample-token"
+	link := "https://gateway.example/reset-password#token=sample-token"
 	for _, test := range []struct {
 		name     string
 		content  messageContent

@@ -123,7 +123,10 @@ function CallbackAuthFields({
 function NotificationsTab({ form }: { form: UseFormReturn<CredentialBody> }) {
   const { t } = useTranslation()
   return (
-    <CredentialSection title={t('credentials.notificationsSection')} icon={Link2}>
+    <CredentialSection
+      title={t('credentials.notificationsSection')}
+      icon={Link2}
+    >
       <p className="mb-4 text-sm leading-6 text-slate-600">
         {t('credentials.notificationsHint')}
       </p>
@@ -177,7 +180,9 @@ function NotificationsTab({ form }: { form: UseFormReturn<CredentialBody> }) {
               placeholder="https://cliente.com.br/respostas"
               {...form.register('moCallbackUrl')}
             />
-            <FieldError message={form.formState.errors.moCallbackUrl?.message} />
+            <FieldError
+              message={form.formState.errors.moCallbackUrl?.message}
+            />
           </label>
           <p className="mt-3 text-xs leading-5 text-slate-500">
             {t('credentials.moHint')}
@@ -203,7 +208,10 @@ function IPsTab({
 }) {
   const { t } = useTranslation()
   return (
-    <CredentialSection title={t('credentials.accessRestriction')} icon={ShieldCheck}>
+    <CredentialSection
+      title={t('credentials.accessRestriction')}
+      icon={ShieldCheck}
+    >
       <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
         <input
           className="size-4 accent-brand-purple"
@@ -307,8 +315,7 @@ export function CredentialForm({
       legacyPassword: '',
       manualPassword: '',
       expiresAtText:
-        credential?.expiresAt &&
-        new Date(credential.expiresAt) > new Date()
+        credential?.expiresAt && new Date(credential.expiresAt) > new Date()
           ? toAppDateTimeInput(credential.expiresAt)
           : '',
       providerToken: '',
@@ -469,7 +476,11 @@ export function CredentialForm({
                   document.getElementById(`credential-tab-${nextTab}`)?.focus()
                 }}
               >
-                <Icon size={16} aria-hidden="true" className="hidden shrink-0 sm:block" />
+                <Icon
+                  size={16}
+                  aria-hidden="true"
+                  className="hidden shrink-0 sm:block"
+                />
                 <span className="truncate">{t(`credentials.tabs.${tab}`)}</span>
                 {tabErrors[tab] ? (
                   <span
@@ -845,7 +856,7 @@ export function CredentialForm({
               </div>
               {companyPublicRef ? (
                 <Link
-                  to={`/empresas/${companyPublicRef}`}
+                  to={`/companies/${companyPublicRef}`}
                   onClick={onClose}
                   className="mt-4 inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-bold text-brand-purple underline-offset-4 hover:bg-white hover:underline"
                 >

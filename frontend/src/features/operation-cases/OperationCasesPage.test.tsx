@@ -70,7 +70,7 @@ it('lets an operator claim an uncertain send without offering SMS resend', async
     expect(screen.getByText(/Esta tela não reenvia SMS/)).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Abrir registro de origem' }),
-    ).toHaveAttribute('href', '/envios?search=42')
+    ).toHaveAttribute('href', '/messages?search=42')
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: 'Assumir caso' }))

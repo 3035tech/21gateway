@@ -482,13 +482,19 @@ export function SchedulesPage() {
       <p className="mb-2 mt-2 max-w-3xl text-sm leading-6 text-slate-600">
         {t('schedules.description')}
       </p>
-      <p className="mb-6 text-xs text-slate-500">{t('schedules.timezoneHint')}</p>
+      <p className="mb-6 text-xs text-slate-500">
+        {t('schedules.timezoneHint')}
+      </p>
 
       <PageTabs
         idPrefix="schedules"
         label={t('nav.schedules')}
         tabs={[
-          { id: 'groups' as const, label: t('schedules.tabGroups'), icon: Layers },
+          {
+            id: 'groups' as const,
+            label: t('schedules.tabGroups'),
+            icon: Layers,
+          },
           {
             id: 'individual' as const,
             label: t('schedules.tabIndividual'),

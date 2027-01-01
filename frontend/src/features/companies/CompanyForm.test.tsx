@@ -91,7 +91,9 @@ it('submits the provider-issued token on the company record', async () => {
 })
 
 it('shows a confirmed token result and says the company was saved', async () => {
-  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { status: 'valid' } })
+  const post = vi
+    .spyOn(api, 'post')
+    .mockResolvedValue({ data: { status: 'valid' } })
   const put = vi.spyOn(api, 'put').mockResolvedValue({ data: {} })
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -120,21 +122,39 @@ it('shows a confirmed token result and says the company was saved', async () => 
     </QueryClientProvider>,
   )
   const user = userEvent.setup()
-  await user.type(screen.getByLabelText(/^Token fornecido pela Zoug/), 'candidate-token')
-  await user.click(screen.getByRole('button', { name: 'Validar token sem enviar SMS' }))
+  await user.type(
+    screen.getByLabelText(/^Token fornecido pela Zoug/),
+    'candidate-token',
+  )
+  await user.click(
+    screen.getByRole('button', { name: 'Validar token sem enviar SMS' }),
+  )
   expect(await screen.findByRole('status')).toHaveTextContent(
     'A Zoug aceitou o token e rejeitou a solicitação de teste inválida. Nenhum SMS foi enviado.',
   )
   await user.click(screen.getByRole('button', { name: 'Salvar alterações' }))
-  expect(await screen.findByText('Empresa salva. O token Zoug foi validado; nenhum SMS foi enviado.')).toBeInTheDocument()
-  expect(post).toHaveBeenCalledWith('/admin/companies/4/provider-token/check', { token: 'candidate-token' }, expect.objectContaining({ timeout: 15_000 }))
-  expect(put).toHaveBeenCalledWith('/admin/companies/4', expect.objectContaining({ providerToken: 'candidate-token' }))
+  expect(
+    await screen.findByText(
+      'Empresa salva. O token Zoug foi validado; nenhum SMS foi enviado.',
+    ),
+  ).toBeInTheDocument()
+  expect(post).toHaveBeenCalledWith(
+    '/admin/companies/4/provider-token/check',
+    { token: 'candidate-token' },
+    expect.objectContaining({ timeout: 15_000 }),
+  )
+  expect(put).toHaveBeenCalledWith(
+    '/admin/companies/4',
+    expect.objectContaining({ providerToken: 'candidate-token' }),
+  )
   post.mockRestore()
   put.mockRestore()
 })
 
 it('does not save a token after Zoug rejects it', async () => {
-  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { status: 'invalid' } })
+  const post = vi
+    .spyOn(api, 'post')
+    .mockResolvedValue({ data: { status: 'invalid' } })
   const put = vi.spyOn(api, 'put').mockResolvedValue({ data: {} })
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -161,13 +181,22 @@ it('does not save a token after Zoug rejects it', async () => {
     </QueryClientProvider>,
   )
   const user = userEvent.setup()
-  await user.type(screen.getByLabelText(/^Token fornecido pela Zoug/), 'bad-token')
-  await user.click(screen.getByRole('button', { name: 'Validar token sem enviar SMS' }))
+  await user.type(
+    screen.getByLabelText(/^Token fornecido pela Zoug/),
+    'bad-token',
+  )
+  await user.click(
+    screen.getByRole('button', { name: 'Validar token sem enviar SMS' }),
+  )
   expect(await screen.findByRole('status')).toHaveTextContent(
     'A Zoug rejeitou o token (não autorizado). Nenhum SMS foi enviado.',
   )
   await user.click(screen.getByRole('button', { name: 'Salvar alterações' }))
-  expect(await screen.findByText('A Zoug rejeitou este token. Informe outro token antes de salvar.')).toBeInTheDocument()
+  expect(
+    await screen.findByText(
+      'A Zoug rejeitou este token. Informe outro token antes de salvar.',
+    ),
+  ).toBeInTheDocument()
   expect(put).not.toHaveBeenCalled()
   post.mockRestore()
   put.mockRestore()

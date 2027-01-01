@@ -71,7 +71,7 @@ export function CredentialsPage({
       (legacyId !== null || fromCompany !== returnCompanyRef)
     )
       navigate(
-        `/credenciais/${publicRef}${returnCompanyRef ? `?fromCompany=${returnCompanyRef}` : ''}`,
+        `/credentials/${publicRef}${returnCompanyRef ? `?fromCompany=${returnCompanyRef}` : ''}`,
         { replace: true },
       )
   }, [
@@ -160,7 +160,7 @@ export function CredentialsPage({
         companyId ? (
           <Link
             className="font-semibold text-brand-purple underline-offset-2 hover:underline"
-            to={`/credenciais/${row.original.publicRef}${companyRef ? `?fromCompany=${companyRef}` : ''}`}
+            to={`/credentials/${row.original.publicRef}${companyRef ? `?fromCompany=${companyRef}` : ''}`}
           >
             {row.original.username}
           </Link>
@@ -377,8 +377,8 @@ export function CredentialsPage({
             else
               navigate(
                 returnCompanyRef
-                  ? `/empresas/${returnCompanyRef}?tab=credentials`
-                  : '/credenciais',
+                  ? `/companies/${returnCompanyRef}?tab=credentials`
+                  : '/credentials',
               )
           }}
           fields={[

@@ -24,10 +24,10 @@ import type { CaseKind, CaseStatus, OperationCase } from './api'
 const workQueueRefreshMs = 60_000
 const maxCaseNoteLength = 1000
 const sourceRoutes: Record<CaseKind, string> = {
-  unknown_send: '/envios',
-  overdue_schedule: '/agendamentos',
+  unknown_send: '/messages',
+  overdue_schedule: '/schedules',
   dlr_callback: '/callbacks',
-  mo_callback: '/envios',
+  mo_callback: '/messages',
 }
 
 function sourcePath(item: OperationCase) {

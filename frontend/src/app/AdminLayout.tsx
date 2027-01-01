@@ -81,14 +81,16 @@ export function AdminLayout({ children }: PropsWithChildren) {
                     userId: user.id,
                     companyId: Number(companyId),
                   })
-                  if (/^\/empresas\/[^/]+$/.test(location.pathname)) {
+                  if (/^\/companies\/[^/]+$/.test(location.pathname)) {
                     const publicRef = companies.data?.get(
                       Number(companyId),
                     )?.publicRef
-                    navigate(publicRef ? `/empresas/${publicRef}` : '/empresas')
+                    navigate(
+                      publicRef ? `/companies/${publicRef}` : '/companies',
+                    )
                   }
-                  if (/^\/credenciais\/[^/]+$/.test(location.pathname))
-                    navigate('/credenciais')
+                  if (/^\/credentials\/[^/]+$/.test(location.pathname))
+                    navigate('/credentials')
                 },
               }
             : undefined

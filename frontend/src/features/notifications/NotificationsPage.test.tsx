@@ -96,7 +96,7 @@ it('shows known incident copy in the selected language and keeps unknown copy', 
             title: 'Envios com resultado incerto',
             description:
               '3 envios sem resultado conclusivo; investigue antes de reenviar.',
-            path: '/envios',
+            path: '/messages',
             openedAt: '2026-10-30T10:00:00Z',
             resolvedAt: null,
             readAt: null,
@@ -106,7 +106,7 @@ it('shows known incident copy in the selected language and keeps unknown copy', 
             type: 'new_type',
             title: 'Título futuro',
             description: 'Descrição futura',
-            path: '/envios',
+            path: '/messages',
             openedAt: '2026-10-30T09:00:00Z',
             resolvedAt: null,
             readAt: null,
@@ -119,7 +119,9 @@ it('shows known incident copy in the selected language and keeps unknown copy', 
       },
     }
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
   try {
     render(
       <QueryClientProvider client={client}>

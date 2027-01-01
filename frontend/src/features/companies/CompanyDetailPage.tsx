@@ -273,7 +273,7 @@ export function CompanyDetailPage() {
   return (
     <div className="space-y-8">
       <Link
-        to="/empresas"
+        to="/companies"
         className="button-ghost inline-flex items-center gap-2"
       >
         <ArrowLeft size={17} aria-hidden="true" /> {t('companyDetail.back')}

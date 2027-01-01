@@ -52,7 +52,8 @@ export function CompanyForm({
     name: 'providerToken',
   })
   const tokenCheck = useMutation({
-    mutationFn: (token: string) => checkCompanyProviderToken(company!.id, token),
+    mutationFn: (token: string) =>
+      checkCompanyProviderToken(company!.id, token),
   })
   const mutation = useAdminMutation<CompanyBody>(
     (body) => saveCompany(company?.id, body),
@@ -130,10 +131,7 @@ export function CompanyForm({
       busy={mutation.isPending}
       wide
     >
-      <form
-        className="space-y-5"
-        onSubmit={form.handleSubmit(submitCompany)}
-      >
+      <form className="space-y-5" onSubmit={form.handleSubmit(submitCompany)}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="field">
             {t('common.name')}
@@ -342,7 +340,11 @@ export function CompanyForm({
                   onClick={() => tokenCheck.mutate(providerToken ?? '')}
                 >
                   {tokenCheck.isPending ? (
-                    <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
+                    <LoaderCircle
+                      size={16}
+                      className="animate-spin"
+                      aria-hidden="true"
+                    />
                   ) : (
                     <Check size={16} aria-hidden="true" />
                   )}
@@ -360,7 +362,9 @@ export function CompanyForm({
                     role="status"
                     className={`text-sm font-medium ${tokenCheck.data.status === 'valid' ? 'text-emerald-700' : tokenCheck.data.status === 'invalid' ? 'text-rose-700' : 'text-amber-800'}`}
                   >
-                    {t(`companies.providerCheckResult.${tokenCheck.data.status}`)}
+                    {t(
+                      `companies.providerCheckResult.${tokenCheck.data.status}`,
+                    )}
                   </p>
                 ) : null}
               </div>

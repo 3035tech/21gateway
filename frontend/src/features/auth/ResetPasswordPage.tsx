@@ -176,7 +176,7 @@ export function ResetPasswordPage() {
           </form>
         )}
         <Link
-          to={valid && !reset.isSuccess ? '/esqueci-senha' : '/login'}
+          to={valid && !reset.isSuccess ? '/forgot-password' : '/login'}
           className="mt-6 block text-sm font-semibold text-brand-purple hover:underline"
         >
           {valid && !reset.isSuccess

@@ -60,7 +60,7 @@ export function UsersPage({
       (legacyId !== null || fromCompany !== returnCompanyRef)
     )
       navigate(
-        `/usuarios/${publicRef}${returnCompanyRef ? `?fromCompany=${returnCompanyRef}` : ''}`,
+        `/users/${publicRef}${returnCompanyRef ? `?fromCompany=${returnCompanyRef}` : ''}`,
         { replace: true },
       )
   }, [
@@ -99,7 +99,7 @@ export function UsersPage({
         companyId ? (
           <Link
             className="font-semibold text-brand-purple underline-offset-2 hover:underline"
-            to={`/usuarios/${row.original.publicRef}${companyRef ? `?fromCompany=${companyRef}` : ''}`}
+            to={`/users/${row.original.publicRef}${companyRef ? `?fromCompany=${companyRef}` : ''}`}
           >
             {row.original.name}
           </Link>
@@ -236,8 +236,8 @@ export function UsersPage({
             else
               navigate(
                 returnCompanyRef
-                  ? `/empresas/${returnCompanyRef}?tab=users`
-                  : '/usuarios',
+                  ? `/companies/${returnCompanyRef}?tab=users`
+                  : '/users',
               )
           }}
           fields={[

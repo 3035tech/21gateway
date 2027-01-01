@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes, Navigate } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '../features/auth/AuthProvider'
 import { useUser } from '../features/auth/context'
 import { LoginPage } from '../features/auth/LoginPage'
@@ -81,8 +81,8 @@ export default function AdminApp() {
     <AuthProvider>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
-        <Route path="/resetar-senha" element={<ResetPasswordPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route
           path="*"
           element={
@@ -90,14 +90,10 @@ export default function AdminApp() {
               <Suspense fallback={<p role="status">{t('app.loadingPage')}</p>}>
                 <Routes>
                   <Route path="/" element={<Home />} />
+                  <Route path="/companies" element={<Companies />} />
+                  <Route path="/companies/:id" element={<CompanyDetail />} />
                   <Route
-                    path="/operacao"
-                    element={<Navigate to="/" replace />}
-                  />
-                  <Route path="/empresas" element={<Companies />} />
-                  <Route path="/empresas/:id" element={<CompanyDetail />} />
-                  <Route
-                    path="/usuarios"
+                    path="/users"
                     element={
                       <AdminOnly>
                         <Users />
@@ -105,25 +101,25 @@ export default function AdminApp() {
                     }
                   />
                   <Route
-                    path="/usuarios/:recordId"
+                    path="/users/:recordId"
                     element={
                       <AdminOnly>
                         <Users />
                       </AdminOnly>
                     }
                   />
-                  <Route path="/credenciais" element={<Credentials />} />
+                  <Route path="/credentials" element={<Credentials />} />
                   <Route
-                    path="/credenciais/:recordId"
+                    path="/credentials/:recordId"
                     element={<Credentials />}
                   />
-                  <Route path="/envios" element={<Messages />} />
-                  <Route path="/agendamentos" element={<Schedules />} />
-                  <Route path="/perfil" element={<Profile />} />
+                  <Route path="/messages" element={<Messages />} />
+                  <Route path="/schedules" element={<Schedules />} />
+                  <Route path="/profile" element={<Profile />} />
                   <Route path="/callbacks" element={<Callbacks />} />
-                  <Route path="/pendencias" element={<OperationCases />} />
+                  <Route path="/pending" element={<OperationCases />} />
                   <Route
-                    path="/notificacoes"
+                    path="/notifications"
                     element={
                       <AdminOnly>
                         <Notifications />
@@ -131,7 +127,7 @@ export default function AdminApp() {
                     }
                   />
                   <Route
-                    path="/auditoria"
+                    path="/audit"
                     element={
                       <AdminOnly>
                         <Audit />

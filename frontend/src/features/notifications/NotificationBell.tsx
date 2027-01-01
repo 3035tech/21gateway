@@ -81,7 +81,7 @@ export function NotificationBell() {
               {t('notifications.title')}
             </strong>
             <Link
-              to="/notificacoes"
+              to="/notifications"
               onClick={() => setOpen(false)}
               className="text-xs font-semibold text-brand-purple underline"
             >

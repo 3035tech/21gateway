@@ -172,7 +172,9 @@ it('shows a confirmed provider rejection without the uncertain outcome warning',
       screen.getByRole('button', { name: 'Enviar um SMS de teste' }),
     )
     await waitFor(() =>
-      expect(screen.getByText('O fornecedor rejeitou o envio.')).toBeInTheDocument(),
+      expect(
+        screen.getByText('O fornecedor rejeitou o envio.'),
+      ).toBeInTheDocument(),
     )
     expect(
       screen.queryByText(/Se a chamada ficou sem resposta/),

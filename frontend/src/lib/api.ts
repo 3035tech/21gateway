@@ -16,7 +16,11 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-type RequestConfig = { signal?: AbortSignal; timeout?: number; params?: Record<string, unknown> }
+type RequestConfig = {
+  signal?: AbortSignal
+  timeout?: number
+  params?: Record<string, unknown>
+}
 
 export async function apiGet<T>(
   url: string,

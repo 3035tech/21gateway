@@ -92,7 +92,7 @@ export function CompaniesPage() {
       cell: ({ row }) => (
         <Link
           className="inline-flex items-center gap-1 font-semibold text-brand-purple hover:underline"
-          to={`/empresas/${row.original.publicRef}`}
+          to={`/companies/${row.original.publicRef}`}
         >
           {row.original.name}
           <ArrowUpRight size={14} aria-hidden="true" />
@@ -130,7 +130,7 @@ export function CompaniesPage() {
         <TableIconLink
           icon={Eye}
           label={t('common.view')}
-          to={`/empresas/${row.original.publicRef}`}
+          to={`/companies/${row.original.publicRef}`}
         />
         {writable ? (
           <>

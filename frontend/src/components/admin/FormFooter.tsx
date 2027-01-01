@@ -33,7 +33,11 @@ export function FormFooter({
         >
           {t('common.cancel')}
         </button>
-        <button className="button-primary max-[360px]:w-full" type="submit" disabled={pending || disabled}>
+        <button
+          className="button-primary max-[360px]:w-full"
+          type="submit"
+          disabled={pending || disabled}
+        >
           <Save size={17} aria-hidden="true" />
           {pending
             ? (pendingLabel ?? t('common.saving'))
