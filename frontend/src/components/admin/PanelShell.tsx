@@ -166,14 +166,16 @@ function Navigation({
         location.pathname === path || location.pathname.startsWith(`${path}/`),
     ),
   )?.id
-  const [preference, setPreference] = useState<{
-    group: string | undefined
-    context: string | undefined
-  }>({ group: activeGroup ?? 'management', context: activeGroup })
-  const openGroup =
-    preference.context === activeGroup ? preference.group : activeGroup
-  const setOpenGroup = (group: string | undefined) =>
-    setPreference({ group, context: activeGroup })
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(
+    () => new Set(navigationGroups.map((g) => g.id)),
+  )
+  const toggleGroup = (id: string) =>
+    setOpenGroups((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
   const visibleLinks = (links: readonly NavigationItem[]) =>
     links.filter(
       ({ adminOnly, management }) =>
@@ -200,7 +202,7 @@ function Navigation({
       {navigationGroups.map(({ id, label, icon: Icon, links }) => {
         const visible = visibleLinks(links)
         if (visible.length === 0) return null
-        const expanded = openGroup === id
+        const expanded = openGroups.has(id)
         const active = activeGroup === id
         const submenuId = `navigation-${instance}-${id}`
         return (
@@ -210,7 +212,7 @@ function Navigation({
               aria-expanded={expanded}
               aria-controls={submenuId}
               title={collapsed ? t(label) : undefined}
-              onClick={() => setOpenGroup(expanded ? undefined : id)}
+              onClick={() => toggleGroup(id)}
               className={`flex min-h-11 w-full items-center gap-3 rounded-lg py-3 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${collapsed ? 'justify-center px-2' : 'px-4'} ${active ? 'bg-white/10 text-white' : 'text-purple-100 hover:bg-white/10'}`}
             >
               <Icon size={18} aria-hidden="true" />

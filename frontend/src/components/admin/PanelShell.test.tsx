@@ -112,9 +112,7 @@ it('groups navigation and opens the group for the current page', () => {
     ),
   ).toBe(true)
   expect(screen.getAllByRole('link', { name: 'Callbacks' })).toHaveLength(2)
-  expect(
-    screen.queryByRole('link', { name: 'Empresas' }),
-  ).not.toBeInTheDocument()
+  expect(screen.getAllByRole('link', { name: 'Empresas' })).toHaveLength(2)
 })
 
 it('opens submenus from the collapsed sidebar', async () => {
